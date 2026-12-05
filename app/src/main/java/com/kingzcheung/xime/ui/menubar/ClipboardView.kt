@@ -400,6 +400,7 @@ fun ClipboardView(
         Spacer(modifier = Modifier.height(if (isWide) 15.dp else bottomPaddingDp.dp))
 
         menuAnchor?.let { anchor ->
+            val menuContext = androidx.compose.ui.platform.LocalContext.current
             val menuItems = if (anchor.tab == 0) {
                 if (anchor.item.isImage) {
                     // 图片条目：拆词/快捷发送无意义（文本操作），只剩多选 + 删除
@@ -423,6 +424,17 @@ fun ClipboardView(
                     )
                 } else {
                     listOf(
+                        // fcitx5 对齐：剪贴板条目长按「编辑」→ 编辑页（多行保留换行）
+                        LongPressMenuEntry(
+                            icon = Icons.Default.Create,
+                            label = tr(R.string.s_bianji),
+                            onClick = {
+                                com.kingzcheung.xime.ui.clipboard.ClipboardEditActivity.launch(
+                                    menuContext,
+                                    anchor.item.id
+                                )
+                            }
+                        ),
                         LongPressMenuEntry(
                             icon = Icons.Default.ContentCut,
                             label = tr(R.string.s_chaici),

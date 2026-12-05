@@ -772,6 +772,16 @@ class ClipboardManager private constructor(private val context: Context) {
         return true
     }
 
+    /**
+     * 编辑剪贴板条目文本（剪贴板编辑页入口，fcitx5 ClipboardEditActivity 对应路径）。
+     * 原样保存（含空文本），时间戳更新使条目排到列表最前。
+     */
+    fun updateClipboardItem(id: Long, newText: String) {
+        scope.launch {
+            dao.updateText(id, newText, System.currentTimeMillis())
+        }
+    }
+
     fun addQuickSendItem(text: String, code: String = "") {
         if (text.isBlank()) return
         scope.launch {

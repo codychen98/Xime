@@ -479,6 +479,21 @@ fun KeyboardView(
                         is ToolbarButtonItem.Builtin -> when (item.button) {
                             ToolbarButton.EMOJI -> ({ viewModel.showOverlay(OverlayRoute.Emoji) })
                             ToolbarButton.CLIPBOARD -> ({ viewModel.showOverlay(OverlayRoute.Clipboard(0)) })
+                            ToolbarButton.CLIPBOARD_EDIT -> ({
+                                // fcitx5 对齐：一键编辑最近一条文本剪贴板条目（无条目时提示）
+                                val latest = viewModel.clipboardManager.clipboardItems.value
+                                    .firstOrNull { !it.isImage }
+                                if (latest != null) {
+                                    com.kingzcheung.xime.ui.clipboard.ClipboardEditActivity.launch(
+                                        toolbarContext, latest.id
+                                    )
+                                } else {
+                                    android.widget.Toast.makeText(
+                                        toolbarContext, tr(R.string.s_jiantiebanweikong),
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            })
                             ToolbarButton.SCHEMA -> ({ viewModel.showOverlay(OverlayRoute.SchemaList) })
                             ToolbarButton.SWITCHES -> ({ viewModel.showOverlay(OverlayRoute.SchemaSwitches) })
                             ToolbarButton.QUICK_PHRASE -> ({ viewModel.showOverlay(OverlayRoute.Clipboard(1)) })

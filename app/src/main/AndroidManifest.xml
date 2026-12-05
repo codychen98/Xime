@@ -47,6 +47,15 @@
             </intent-filter>
         </activity>
 
+        <!-- 剪贴板条目编辑页（fcitx5 ClipboardEditActivity 移植）：贴顶多行编辑，
+             由 IME 面板长按菜单 / 工具栏按钮拉起，外部不可直接访问 -->
+        <activity
+            android:name=".ui.clipboard.ClipboardEditActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.Xime.ClipboardEdit"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 外部中西文切换广播（MacroDroid / Tasker / adb）：
              仅切换模式不接收文本；详见 AsciiModeReceiver 注释 -->
         <receiver

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material.icons.outlined.Gesture
 import androidx.compose.material.icons.twotone.Edit
+import androidx.compose.material.icons.twotone.EditNote
 import androidx.compose.material.icons.twotone.Mic
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -35,6 +36,7 @@ enum class ToolbarButton(
 ) {
     EMOJI("emoji", tr(R.string.s_biaoqing), Icons.TwoTone.EmojiEmotions),
     CLIPBOARD("clipboard", tr(R.string.s_jiantieban), Icons.AutoMirrored.TwoTone.Assignment),
+    CLIPBOARD_EDIT("clipboard_edit", tr(R.string.s_bianjijiantieban), Icons.TwoTone.EditNote),
     SCHEMA("schema", tr(R.string.s_fanganxuanze), Icons.TwoTone.KeyboardAlt),
     SWITCHES("switches", tr(R.string.s_fangankaiguan), Icons.TwoTone.Tune),
     QUICK_PHRASE("quick_phrase", tr(R.string.s_kuaijiefasong), Icons.TwoTone.Quickreply),

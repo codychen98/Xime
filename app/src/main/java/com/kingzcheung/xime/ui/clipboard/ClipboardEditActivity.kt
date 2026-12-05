@@ -101,7 +101,7 @@ class ClipboardEditActivity : Activity() {
             maxLines = 8
             gravity = Gravity.TOP or Gravity.START
             isVerticalScrollBarEnabled = true
-            scrollbarStyle = View.SCROLLBARS_INSIDE_INSET
+            scrollBarStyle = View.SCROLLBARS_INSIDE_INSET
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
         root.addView(editText, LinearLayout.LayoutParams(

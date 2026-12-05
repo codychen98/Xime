@@ -120,6 +120,47 @@ object SettingsPreferences {
         getPrefs(context).edit().putString(KEY_TOOLBAR_BUTTONS, buttons.joinToString(",")).apply()
     }
 
+    /**
+     * 一次性迁移：把「编辑剪贴板」按钮插到剪贴板按钮右侧（v3.7 引入原生编辑入口）。
+     *
+     * 仅当剪贴板按钮在列且编辑按钮缺失时插入；从未显示剪贴板按钮的用户不强制添加。
+     * 已执行则记录标记，永不重复。
+     */
+    private const val KEY_TOOLBAR_MIGRATION_CLIPBOARD_EDIT = "toolbar_migration_clipboard_edit_v1"
+
+    fun migrateToolbarClipboardEdit(context: Context) {
+        val prefs = getPrefs(context)
+        if (prefs.getBoolean(KEY_TOOLBAR_MIGRATION_CLIPBOARD_EDIT, false)) return
+        prefs.edit().putBoolean(KEY_TOOLBAR_MIGRATION_CLIPBOARD_EDIT, true).apply()
+        val current = getToolbarButtons(context)
+        if (current.contains("clipboard_edit")) return
+        val idx = current.indexOf("clipboard")
+        if (idx < 0) return
+        setToolbarButtons(context, current.toMutableList().apply { add(idx + 1, "clipboard_edit") })
+    }
+
+    /**
+     * 外部中英切换（MacroDroid / Tasker / adb 广播）的粘性覆盖。
+     *
+     * "" = 未设置（默认：普通方案中文、纯英文方案英文）；
+     * "ascii" = 强制英文；"chinese" = 强制中文。跨输入会话生效；
+     * 用户在键盘上手动切换（长按空格 / 菜单开关）会清除此覆盖，恢复默认行为。
+     */
+    private const val KEY_ASCII_MODE_OVERRIDE = "ascii_mode_override"
+
+    const val ASCII_OVERRIDE_ENGLISH = "ascii"
+    const val ASCII_OVERRIDE_CHINESE = "chinese"
+
+    fun getAsciiModeOverride(context: Context): String {
+        val v = getPrefs(context).getString(KEY_ASCII_MODE_OVERRIDE, "") ?: ""
+        return if (v == ASCII_OVERRIDE_ENGLISH || v == ASCII_OVERRIDE_CHINESE) v else ""
+    }
+
+    fun setAsciiModeOverride(context: Context, value: String) {
+        val v = if (value == ASCII_OVERRIDE_ENGLISH || value == ASCII_OVERRIDE_CHINESE) value else ""
+        getPrefs(context).edit().putString(KEY_ASCII_MODE_OVERRIDE, v).apply()
+    }
+
 
     private const val KEY_SCHEMA_IMPORT_WARNING_DISMISSED = "schema_import_warning_dismissed"
 

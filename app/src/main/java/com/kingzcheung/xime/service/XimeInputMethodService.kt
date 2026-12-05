@@ -207,6 +207,14 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     companion object {
         internal const val TAG = "XimeInputMethodService"
+
+        /**
+         * 运行中的服务实例（外部广播端点即时生效用，见 [com.kingzcheung.xime.broadcast.AsciiModeReceiver]）。
+         * onCreate 置位、onDestroy 清空；为空时广播只落持久化覆盖，下次会话生效。
+         */
+        @Volatile
+        internal var instance: XimeInputMethodService? = null
+
         private const val DARK_MODE_LIGHT = 0
         private const val DARK_MODE_DARK = 1
         private const val DARK_MODE_SYSTEM = 2
@@ -710,6 +718,9 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
+        // 一次性工具栏迁移（编辑剪贴板按钮插到剪贴板按钮右侧）
+        SettingsPreferences.migrateToolbarClipboardEdit(this)
         // 允许 IME 窗口绘制到摄像头挖孔/刘海区域（横屏时背景覆盖全屏）
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             window.window?.attributes?.layoutInDisplayCutoutMode =
@@ -3144,6 +3155,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
 
     override fun onDestroy() {
         super.onDestroy()
+        instance = null
         blurEnabledListener?.let { listener ->
             runCatching {
                 getSystemService(android.view.WindowManager::class.java)

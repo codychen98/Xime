@@ -7,6 +7,7 @@ import com.kingzcheung.xime.i18n.tr
 import android.view.inputmethod.EditorInfo
 import com.kingzcheung.xime.rime.RimeEngine
 import com.kingzcheung.xime.settings.SchemaManager
+import com.kingzcheung.xime.settings.SettingsPreferences
 import com.kingzcheung.xime.util.FileLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,11 +29,24 @@ internal class AsciiModeController(private val service: XimeInputMethodService) 
 
     /** 切换原因：仅用于日志溯源（均不持久化） */
     enum class Reason {
-        /** 用户显式中英切换（主键盘切换键、菜单中西开关） */
+        /** 用户显式中西文切换（主键盘切换键、菜单中西开关）：清除外部粘性覆盖，用户意图优先 */
         USER_TOGGLE,
 
-        /** 面板上下文同步（进/出数字·符号面板、面板内中英键） */
+        /** 面板上下文同步（进/出数字·符号面板、面板内中西键） */
         PANEL_SYNC,
+
+        /** 外部自动化切换（MacroDroid / Tasker 广播端点）：配合粘性覆盖，不清除覆盖 */
+        EXTERNAL,
+    }
+
+    /**
+     * 外部粘性覆盖（MacroDroid / Tasker）："ascii" = 英文，"chinese" = 中文，"" = 未设置。
+     * 优先级：密码框临时英文 > 外部覆盖 > 方案默认。用户键盘手动切换会清除。
+     */
+    private fun overrideAscii(): Boolean? = when (SettingsPreferences.getAsciiModeOverride(service)) {
+        SettingsPreferences.ASCII_OVERRIDE_ENGLISH -> true
+        SettingsPreferences.ASCII_OVERRIDE_CHINESE -> false
+        else -> null
     }
 
     /**
@@ -42,6 +56,10 @@ internal class AsciiModeController(private val service: XimeInputMethodService) 
      * 返回 false 仅表示引擎不可用（session 创建失败）。
      */
     internal suspend fun switchAscii(reason: Reason): Boolean {
+        // 用户显式切换 = 用户接管，清除外部粘性覆盖（自动化不再跨会话生效）
+        if (reason == Reason.USER_TOGGLE) {
+            SettingsPreferences.setAsciiModeOverride(service, "")
+        }
         val candState = service.candidateState.value
         val pendingEnglish = candState.pendingEnglishText
         FileLogger.i(
@@ -117,8 +135,8 @@ internal class AsciiModeController(private val service: XimeInputMethodService) 
      */
     internal fun applySchemaDefault(schemaId: String): Boolean {
         if (!RimeEngine.isInitialized()) return service.uiState.value.isAsciiMode
-        val target = schemaId.isNotEmpty() &&
-            SchemaManager.isAsciiDefaultSchema(service, schemaId)
+        val target = overrideAscii()
+            ?: (schemaId.isNotEmpty() && SchemaManager.isAsciiDefaultSchema(service, schemaId))
         if (service.rimeEngine.isAsciiMode() != target) {
             service.rimeEngine.setOption("ascii_mode", target)
             FileLogger.i(
@@ -137,25 +155,25 @@ internal class AsciiModeController(private val service: XimeInputMethodService) 
     internal fun applyStartDecision(attribute: EditorInfo?): Boolean {
         if (!RimeEngine.isInitialized()) return service.uiState.value.isAsciiMode
         val password = EditorInfoClassifier.isPasswordEditor(attribute)
-        val schemaAscii = schemaDefaultsToAscii()
-        val target = password || schemaAscii
+        // 优先级：密码框临时英文 > 外部粘性覆盖（MacroDroid 等） > 方案默认（普通方案中文）
+        val target = password || (overrideAscii() ?: schemaDefaultsToAscii())
         if (service.rimeEngine.isAsciiMode() != target) {
             service.rimeEngine.setOption("ascii_mode", target)
             FileLogger.i(
                 XimeInputMethodService.TAG,
-                "applyStartDecision: ascii ${!target} -> $target (password=$password, schemaAscii=$schemaAscii)"
+                "applyStartDecision: ascii ${!target} -> $target (password=$password, override=${overrideAscii()})"
             )
         }
         return target
     }
 
     /**
-     * 会话结束归位：引擎 ascii 回落到方案默认值（普通方案为中文，纯英文方案为英文）。
-     * 面板同步/密码框/用户显式切换产生的英文态均为会话级，不跨会话残留。
+     * 会话结束归位：引擎 ascii 回落到目标默认值——外部粘性覆盖（MacroDroid 等）设置时
+     * 以覆盖为准（跨会话保持），否则方案默认（普通方案中文）。密码框临时态不残留。
      */
     internal fun restoreDefaultChoice() {
         if (!RimeEngine.isInitialized()) return
-        val target = schemaDefaultsToAscii()
+        val target = overrideAscii() ?: schemaDefaultsToAscii()
         if (service.rimeEngine.isAsciiMode() != target) {
             service.rimeEngine.setOption("ascii_mode", target)
             FileLogger.i(XimeInputMethodService.TAG, "restoreDefaultChoice: ascii ${!target} -> $target")

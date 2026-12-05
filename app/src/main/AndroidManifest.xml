@@ -46,6 +46,16 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+
+        <!-- 外部中西文切换广播（MacroDroid / Tasker / adb）：
+             仅切换模式不接收文本；详见 AsciiModeReceiver 注释 -->
+        <receiver
+            android:name=".broadcast.AsciiModeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.kingzcheung.xime.action.ASCII_MODE" />
+            </intent-filter>
+        </receiver>
         
         <!-- 输入法服务 -->
         <service

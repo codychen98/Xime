@@ -68,6 +68,9 @@
     <string name="s_shouxiezhaozi">手写找字</string>
     <string name="s_shouxieshuru">手写输入</string>
     <string name="s_bianji">编辑</string>
+    <string name="s_bianjijiantieban">编辑剪贴板</string>
+    <string name="s_yiqiehuanweiyingwen">已切换为英文</string>
+    <string name="s_yiqiehuanweizhongwen">已切换为中文</string>
     <string name="s_yuyin">语音</string>
     <string name="s_moxingmeiyoukeyongbanben">模型没有可用版本</string>
     <string name="s_xiazaishibai">下载失败: %1$s</string>

@@ -92,6 +92,13 @@ android {
     }
 
     buildTypes {
+        // fork 本地增强：固定 debug 签名（repo secrets 注入 keystore.properties 时），
+        // CI 产物可互相覆盖安装；无 keystore.properties 时保持默认 debug 签名（上游行为）。
+        debug {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

@@ -120,6 +120,24 @@ jobs:
         # 否则 P2pNative.loaded=false，设备互联整页是空的。
         run: bash scripts/build-p2p-android.sh
 
+      # fork 本地增强：签名密钥走 repo secrets（与上游 release.yml 同名约定）。
+      # secrets 未配置时静默跳过，构建回落 runner 随机 debug 签名。
+      - name: Setup fork signing keystore (optional)
+        env:
+          SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "$SIGNING_KEY_B64" ]; then
+            echo "::notice::SIGNING_KEY secret not set; debug APK will use the runner-generated debug keystore"
+            exit 0
+          fi
+          cat > app/keystore.properties <<EOF
+          keyBase64=$SIGNING_KEY_B64
+          storePassword=${{ secrets.KEY_STORE_PASSWORD }}
+          keyAlias=${{ secrets.ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          EOF
+          echo "app/keystore.properties written"
+
       - name: Build Debug APKs
         run: ./gradlew assembleDebug --no-daemon
 

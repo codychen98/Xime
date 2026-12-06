@@ -167,11 +167,11 @@ object SettingsPreferences {
      * 按应用默认语言（逻辑见 [AppLanguageRules]）：
      * - per_app_ascii_rules：JSON {"pkg": "english"|"chinese"}
      * - ascii_global_fallback：无规则应用的兜底语言，"" = 跟随方案（默认）
-     * - ascii_learned_apps：输入过的应用列表 JSON [{"pkg", "lastUsed"}]，供设置页展示
+     * - ascii_learned_apps：旧版已学习应用列表，已废弃，仅用于清理残留
      */
     private const val KEY_PER_APP_ASCII_RULES = "per_app_ascii_rules"
     private const val KEY_ASCII_GLOBAL_FALLBACK = "ascii_global_fallback"
-    private const val KEY_ASCII_LEARNED_APPS = "ascii_learned_apps"
+    private const val KEY_LEGACY_ASCII_LEARNED_APPS = "ascii_learned_apps"
 
     fun getPerAppAsciiRules(context: Context): Map<String, String> =
         AppLanguageRules.parseRules(getPrefs(context).getString(KEY_PER_APP_ASCII_RULES, null))
@@ -193,15 +193,12 @@ object SettingsPreferences {
             .apply()
     }
 
-    fun getAsciiLearnedApps(context: Context): List<AppLanguageRules.LearnedApp> =
-        AppLanguageRules.parseLearnedApps(getPrefs(context).getString(KEY_ASCII_LEARNED_APPS, null))
-
-    fun recordAsciiLearnedApp(context: Context, pkg: String?, now: Long = System.currentTimeMillis()) {
-        if (pkg.isNullOrBlank()) return
-        val updated = AppLanguageRules.recordLearnedApp(getAsciiLearnedApps(context), pkg, now)
-        getPrefs(context).edit()
-            .putString(KEY_ASCII_LEARNED_APPS, AppLanguageRules.serializeLearnedApps(updated))
-            .apply()
+    /** 移除旧版「已学习应用」残留数据（设置页已改为应用选择器，不再记录） */
+    fun removeLegacyAsciiLearnedApps(context: Context) {
+        val prefs = getPrefs(context)
+        if (prefs.contains(KEY_LEGACY_ASCII_LEARNED_APPS)) {
+            prefs.edit().remove(KEY_LEGACY_ASCII_LEARNED_APPS).apply()
+        }
     }
 
 

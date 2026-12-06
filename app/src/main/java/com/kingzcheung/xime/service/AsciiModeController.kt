@@ -66,16 +66,25 @@ internal class AsciiModeController(private val service: XimeInputMethodService) 
         visitManualAscii = null
     }
 
-    /** 新输入框开始：包名变化视为新访问（兜底），并记录到已学习应用列表 */
+    /** 旧版「已学习应用」残留 pref 是否已清理（每进程一次） */
+    @Volatile
+    private var legacyLearnedAppsRemoved: Boolean = false
+
+    /** 新输入框开始：包名变化视为新访问（兜底） */
     private fun beginSession(pkg: String) {
+        removeLegacyLearnedAppsOnce()
         if (pkg == visitPkg) return
         visitPkg = pkg
         visitManualAscii = null
-        if (pkg.isEmpty()) return
+    }
+
+    private fun removeLegacyLearnedAppsOnce() {
+        if (legacyLearnedAppsRemoved) return
+        legacyLearnedAppsRemoved = true
         try {
-            SettingsPreferences.recordAsciiLearnedApp(service, pkg)
+            SettingsPreferences.removeLegacyAsciiLearnedApps(service)
         } catch (e: Exception) {
-            FileLogger.e(XimeInputMethodService.TAG, "recordAsciiLearnedApp failed: ${e.message}")
+            FileLogger.e(XimeInputMethodService.TAG, "removeLegacyAsciiLearnedApps failed: ${e.message}")
         }
     }
 

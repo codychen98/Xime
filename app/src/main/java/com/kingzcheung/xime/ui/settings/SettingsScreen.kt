@@ -183,6 +183,12 @@ fun SettingsScreen(
             LayoutDisplaySettingsContent(
                 onBack = { navController.popBackStack() },
                 onNavigateToMarket = { navController.navigate(SettingsRoutes.MarketLayouts) },
+                onNavigateToAppLanguage = { navController.navigate(SettingsRoutes.AppLanguage) },
+            )
+        }
+        composable(SettingsRoutes.AppLanguage) {
+            AppLanguageSettingsContent(
+                onBack = { navController.popBackStack() }
             )
         }
         composable(SettingsRoutes.SmartPrediction) {

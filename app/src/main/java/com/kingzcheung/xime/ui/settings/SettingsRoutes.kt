@@ -16,6 +16,7 @@ object SettingsRoutes {
     const val Theme = "theme"
     const val KeyEffect = "key_effect"
     const val LayoutDisplay = "layout_display"
+    const val AppLanguage = "app_language"
     const val Dictionary = "dictionary"
     const val DictionaryUserDict = "dictionary_user_dict"
     const val DictionaryCustomPhrase = "dictionary_custom_phrase"

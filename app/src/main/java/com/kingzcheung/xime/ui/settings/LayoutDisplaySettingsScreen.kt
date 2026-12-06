@@ -57,6 +57,7 @@ import kotlin.math.roundToInt
 fun LayoutDisplaySettingsContent(
     onBack: () -> Unit,
     onNavigateToMarket: () -> Unit = {},
+    onNavigateToAppLanguage: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val letterSizeLevels = SettingsPreferences.QWERTY_LETTER_SIZE_LEVELS
@@ -326,6 +327,21 @@ fun LayoutDisplaySettingsContent(
                                 autoNumberKeyboard = enabled
                                 SettingsPreferences.setAutoNumberKeyboardEnabled(context, enabled)
                             }
+                        )
+                    }
+                )
+            }
+
+            item {
+                SettingCard(
+                    title = tr(R.string.s_yingyongmorenyuyan),
+                    subtitle = tr(R.string.s_yingyongmorenyuyan_shuoming),
+                    onClick = onNavigateToAppLanguage,
+                    trailing = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 )

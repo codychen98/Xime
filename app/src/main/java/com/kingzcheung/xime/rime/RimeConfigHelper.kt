@@ -31,10 +31,10 @@ object RimeConfigHelper {
     /** app 固定的 default.custom.yaml 模板（assets 根，与 xime.yaml 并列，不随 submodule 分发）。 */
     private const val ASSETS_DEFAULT_CUSTOM = "default.custom.yaml"
 
-    /** 市场索引中随 app 发布的内置默认方案集条目 id（见 rimes/index.yaml 的 `builtin`）。 */
+    /** 市场索引条目 `builtin`（rime-wubi）与内置方案集共用的版本记录 id。 */
     private const val BUILTIN_MARKET_ID = "builtin"
-    /** 内置方案集的初始占位版本：`0.0.0` 保证不等于任何真实 git tag，从而在市场提示「更新」。 */
-    private const val BUILTIN_PLACEHOLDER_VERSION = "0.0.0"
+    /** 旧版首装写入的占位版本：内置方案集已改为雾凇拼音，市场的 builtin 条目不再是它的更新。 */
+    private const val LEGACY_BUILTIN_PLACEHOLDER_VERSION = "0.0.0"
     /** 用户配置 BOM 扫描上限：词典等大文件不参与（体积大且不应被编辑器改写）。 */
     private const val BOM_SCAN_MAX_BYTES = 4L * 1024 * 1024
 
@@ -59,6 +59,7 @@ object RimeConfigHelper {
         }
         
         copyAssetsToRimeDir(context, rimeDir)
+        clearLegacyBuiltinPlaceholder(context)
         // 状态对齐（迁移一次 + 过滤失效项），再把启用列表镜像进 default.yaml。
         SchemeStore.ensure(context)
         SchemaManager.applyEnabledSchemasToDefaultYaml(context)
@@ -364,7 +365,6 @@ object RimeConfigHelper {
         }
         if (!copied) return false
 
-        seedBuiltinPackageVersion(context)
         ensureDefaultYaml(context, targetDir)
         seedAndMigrateDefaultCustom(context, targetDir)
         FileLogger.i(TAG, "Seeded builtin schemas (rime was empty)")
@@ -432,20 +432,22 @@ object RimeConfigHelper {
     }
 
     /**
-     * 全新安装复制内置默认方案集后，为市场条目 `builtin`（type=built-in 的默认方案包，
-     * 一个压缩包里含多个 schema）写入一个初始占位版本号。
+     * 清除旧版首装写入的 `builtin` 占位版本。
      *
-     * 市场方案的版本号与具体 .schema.yaml 无关，是方案集所属 git 仓库的 tag（见
-     * rimes/index.yaml 中 builtin 条目）。随 app 发布的内置方案集在运行时无法自报其
-     * 对应的 git tag，因此写入一个不等于任何真实 tag 的占位值，使市场 `hasUpdate`
-     * （installedVersion != currentVersion）成立，从而向用户提示「更新」，把默认方案
-     * 从市场更新到带真实版本号的版本。仅当该条目尚无版本记录时写入。
+     * 该记录会让市场把 rime-wubi（索引条目 `builtin`）显示为内置方案集的「更新」，
+     * 点击后会用 rime-wubi 覆盖雾凇拼音。每次初始化都检查：从旧备份恢复也可能带回它。
+     * 真实版本（用户确实从市场装过该条目）保留不动。
      */
-    private fun seedBuiltinPackageVersion(context: Context) {
-        if (MarketVersionStore.getSchemeVersion(context, BUILTIN_MARKET_ID) == null) {
-            MarketVersionStore.setSchemeVersion(context, BUILTIN_MARKET_ID, BUILTIN_PLACEHOLDER_VERSION)
+    private fun clearLegacyBuiltinPlaceholder(context: Context) {
+        val version = MarketVersionStore.getSchemeVersion(context, BUILTIN_MARKET_ID)
+        if (isLegacyBuiltinPlaceholder(version)) {
+            MarketVersionStore.removeSchemeVersion(context, BUILTIN_MARKET_ID)
+            FileLogger.i(TAG, "Cleared legacy builtin placeholder version")
         }
     }
+
+    internal fun isLegacyBuiltinPlaceholder(version: String?): Boolean =
+        version == LEGACY_BUILTIN_PLACEHOLDER_VERSION
 
     /** 兜底确保 default.yaml 存在（首次复制失败/旧结构迁移时可能缺失），缺失才补且不覆盖已有内容。 */
     private fun ensureDefaultYaml(context: Context, targetDir: File) {

@@ -62,6 +62,8 @@ class AsciiModeReceiver : BroadcastReceiver() {
             context,
             if (toEnglish) SettingsPreferences.ASCII_OVERRIDE_ENGLISH else SettingsPreferences.ASCII_OVERRIDE_CHINESE
         )
+        // 自动化接管本次访问：清除访问内手动切换，下个输入框按覆盖生效
+        service?.asciiModeController?.onExternalOverride()
         // 服务在运行时立即切换当前会话；引擎已在目标态则只落覆盖（下次会话起生效）
         if (service != null && RimeEngine.isInitialized()) {
             val engineAscii = runCatching { service.rimeEngine.isAsciiMode() }.getOrDefault(toEnglish)

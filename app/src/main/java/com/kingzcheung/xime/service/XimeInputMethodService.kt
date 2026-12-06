@@ -938,6 +938,16 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                     withContext(Dispatchers.IO) {
                         sessionController.restorePersistedSchemaOptions()
                     }
+                    // 冷启动时首个输入框的 onStartInput 早于引擎就绪、跳过了 ascii 决策，此处补做
+                    if (currentInputStarted) {
+                        val startAscii = asciiModeController.applyStartDecision(currentInputEditorInfo)
+                        uiState.value = uiState.value.copy(isAsciiMode = startAscii)
+                        keyboardViewModel.dispatch(
+                            com.kingzcheung.xime.ui.keyboard.KeyboardDispatchAction.AsciiModeChanged(
+                                startAscii, rimeEngine.getCurrentSchema()
+                            )
+                        )
+                    }
                     updateUI()
                     Log.d(TAG, "initRimeEngine: Rime engine initialized successfully")
                 }
@@ -2563,7 +2573,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         // restarting=true 表示同一输入会话内的状态刷新（应用 restartInput），此时不应
         // 重置布局，否则数字/符号面板会在输入中被切回全键盘。
         if (RimeEngine.isInitialized() && !restarting) {
-            // ascii 确定性决策：默认中文（英文态不跨收起存活），密码框临时英文。
+            // ascii 确定性决策：密码框 > 访问内手动切换 > 按应用规则 > 外部覆盖 > 全局兜底 > 方案默认。
             // 不读引擎当前值——上次会话收起时的落点不再决定本次初始状态
             val startAscii = asciiModeController.applyStartDecision(attribute)
             FileLogger.i(TAG, "onStartInput: reset keyboard, startAscii=$startAscii")
@@ -3008,11 +3018,19 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
         uiState.value = uiState.value.copy(enterKeyText = enterText)
     }
 
+    override fun onUnbindInput() {
+        super.onUnbindInput()
+        // 目标应用窗口失去输入连接（退到后台 / 切到其他应用）= 访问结束，
+        // 访问内手动中英切换失效，下次按应用规则重新决策。
+        // 同一窗口内切换输入框只触发 onStartInput，不经过此处。
+        asciiModeController.endVisit()
+    }
+
     override fun onFinishInput() {
         super.onFinishInput()
         inlineSuggestionManager?.clear()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
-        // 会话结束：引擎 ascii 归位默认中文，英文态不跨会话残留
+        // 会话结束：引擎 ascii 归位到当前访问的决策结果，密码框临时态不残留
         asciiModeController.restoreDefaultChoice()
         clearInputState()
         recentClipboardItemsState.value = emptyList()

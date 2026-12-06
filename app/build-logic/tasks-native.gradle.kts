@@ -261,6 +261,29 @@ val rimeSchemeVersion = providers.gradleProperty("rimeSchemeVersion").getOrElse(
 val rimeSchemeSha256 = providers.gradleProperty("rimeSchemeSha256")
     .getOrElse("9e57b05b79e40a84f80b35734238dcd92b40db46b6818c08a8469596defd2d9e")
 
+// 内置雾凇拼音（rime-ice，fork release 重新打包：去掉与 rime-wubi 冲突的 default.yaml/lua，
+// 方案 yaml 默认英文 ascii_mode reset: 1）。与 rime-wubi 解压到同一目录，文件不得重名。
+// 覆盖：-PrimeIceVersion=… -PrimeIceSha256=…
+val rimeIceVersion = providers.gradleProperty("rimeIceVersion").getOrElse("2026.06.30")
+val rimeIceSha256 = providers.gradleProperty("rimeIceSha256")
+    .getOrElse("5146d6fe6dedcbea18ee0e8d86c74e304d62e60a8ae33bedbff1e89c8dfd8a78")
+
+/** 下载 zip 并按 sha256 校验（已存在且校验通过则跳过）；镜像可能返回错误页，失败再走官方源。 */
+fun fetchVerifiedZip(url: String, zipFile: File, expectedSha: String, label: String, overrideHint: String) {
+    if (zipFile.isFile && sha256Of(zipFile) == expectedSha) return
+    zipFile.parentFile.mkdirs()
+    for (sources in listOf(githubUrls(url), listOf(url))) {
+        zipFile.delete()
+        if (!downloadWithMirrors(sources, zipFile, zipFile.parentFile, label)) continue
+        if (sha256Of(zipFile) == expectedSha) return
+        zipFile.delete()
+    }
+    throw GradleException(
+        "方案包下载/校验失败：$url（期望 sha256=$expectedSha）。" +
+            "可手动下载后放到 ${zipFile.path}，或用 $overrideHint 覆盖版本。"
+    )
+}
+
 fun sha256Of(file: File): String {
     val digest = java.security.MessageDigest.getInstance("SHA-256")
     file.inputStream().use { input ->
@@ -292,42 +315,36 @@ fun danglingDictImports(dir: File): List<String> {
 
 val downloadRimeScheme by tasks.registering {
     group = "rime"
-    description = "下载并解压 rime-wubi $rimeSchemeVersion 方案包到 src/main/assets/rime"
+    description = "下载并解压 rime-wubi $rimeSchemeVersion + rime-ice $rimeIceVersion 方案包到 src/main/assets/rime"
 
     val version = rimeSchemeVersion
     val expectedSha = rimeSchemeSha256
+    val iceVersion = rimeIceVersion
+    val iceSha = rimeIceSha256
     val targetDir = file("src/main/assets/rime")
     val zipFile = layout.buildDirectory.file("rime-wubi-$version.zip").get().asFile
-    val stampFile = layout.buildDirectory.file("rime-scheme/$version.stamp").get().asFile
+    val iceZipFile = layout.buildDirectory.file("rime-ice-xime-$iceVersion.zip").get().asFile
+    val stampFile = layout.buildDirectory.file("rime-scheme/$version-ice-$iceVersion.stamp").get().asFile
     val url = "https://github.com/kingzcheung/rime-wubi/releases/download/$version/rime-wubi-$version.zip"
+    val iceUrl = "https://github.com/codychen98/Xime/releases/download/" +
+        "scheme-rime-ice-$iceVersion/rime-ice-xime-$iceVersion.zip"
 
     inputs.property("version", version)
     inputs.property("sha256", expectedSha)
+    inputs.property("iceVersion", iceVersion)
+    inputs.property("iceSha256", iceSha)
     outputs.dir(targetDir)
     outputs.file(stampFile)
 
     doLast {
-        if (!zipFile.isFile || sha256Of(zipFile) != expectedSha) {
-            zipFile.parentFile.mkdirs()
-            var verified = false
-            // 镜像可能返回错误页：以 sha256 判定，失败再走官方源
-            for (sources in listOf(githubUrls(url), listOf(url))) {
-                zipFile.delete()
-                if (!downloadWithMirrors(sources, zipFile, zipFile.parentFile, "rime-wubi $version")) continue
-                if (sha256Of(zipFile) == expectedSha) {
-                    verified = true
-                    break
-                }
-                zipFile.delete()
-            }
-            if (!verified) {
-                throw GradleException(
-                    "方案包下载/校验失败：$url（期望 sha256=$expectedSha）。" +
-                        "可手动下载后放到 ${zipFile.path}，" +
-                        "或用 -PrimeSchemeVersion=… -PrimeSchemeSha256=… 覆盖版本。"
-                )
-            }
-        }
+        fetchVerifiedZip(
+            url, zipFile, expectedSha, "rime-wubi $version",
+            "-PrimeSchemeVersion=… -PrimeSchemeSha256=…"
+        )
+        fetchVerifiedZip(
+            iceUrl, iceZipFile, iceSha, "rime-ice $iceVersion",
+            "-PrimeIceVersion=… -PrimeIceSha256=…"
+        )
 
         targetDir.deleteRecursively()
         targetDir.mkdirs()
@@ -350,9 +367,27 @@ val downloadRimeScheme by tasks.registering {
             println("跳过方案包内的 handwriting.schema.yaml（改由 app 自带）")
         }
 
+        // 雾凇包叠加到同一目录：重名即打包错误（会静默覆盖 rime-wubi 的文件），直接失败
+        copy {
+            from(zipTree(iceZipFile))
+            into(targetDir)
+            includeEmptyDirs = false
+            eachFile {
+                if (relativePath.segments.size > 1) {
+                    relativePath = org.gradle.api.file.RelativePath(
+                        true, *relativePath.segments.drop(1).toTypedArray()
+                    )
+                }
+                if (File(targetDir, relativePath.pathString).exists()) {
+                    throw GradleException("rime-ice 包与 rime-wubi 包文件重名：${relativePath.pathString}")
+                }
+            }
+        }
+
         val required = listOf(
             "default.yaml", "default.custom.yaml",
-            "pinyin_simp.dict.yaml", "opencc/STCharacters.ocd2"
+            "pinyin_simp.dict.yaml", "opencc/STCharacters.ocd2",
+            "rime_ice.schema.yaml", "rime_ice.dict.yaml", "cn_dicts/base.dict.yaml"
         )
         val missing = required.filterNot { File(targetDir, it).isFile }
         if (missing.isNotEmpty()) {
@@ -364,8 +399,8 @@ val downloadRimeScheme by tasks.registering {
         }
 
         stampFile.parentFile.mkdirs()
-        stampFile.writeText("$version $expectedSha\n")
-        println("方案包 $version 已解压到 ${targetDir.path}")
+        stampFile.writeText("$version $expectedSha\nrime-ice $iceVersion $iceSha\n")
+        println("方案包 rime-wubi $version + rime-ice $iceVersion 已解压到 ${targetDir.path}")
     }
 }
 

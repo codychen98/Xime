@@ -84,49 +84,34 @@ class SchemaAsciiDefaultTest {
         assertNull(SchemaManager.schemaSwitchReset(context, "pinyin_simp", "ascii_punct"))
     }
 
+    /** 内置雾凇拼音：默认英文 + 半角标点（对齐 fcitx5-android 标点插件关闭）。 */
     @Test
-    fun `内置 English 方案声明了 reset 1`() {
-        val switches = SchemaManager.parseSchemaSwitches(repoFile("rime/english.schema.yaml"))
+    fun `内置雾凇方案声明 ascii_mode 与 ascii_punct reset 1`() {
+        val switches = SchemaManager.parseSchemaSwitches(repoFile("rime/rime_ice.schema.yaml"))
         val asciiMode = switches.firstOrNull { it.name == "ascii_mode" }
         assertNotNull(asciiMode)
         assertEquals(1, asciiMode!!.reset)
-    }
-
-    @Test
-    fun `English 方案暴露自动空格开关并引用 lua filter`() {
-        val schemaFile = repoFile("rime/english.schema.yaml")
-        val switches = SchemaManager.parseSchemaSwitches(schemaFile)
-        val spacing = switches.firstOrNull { it.name == "english_spacing" }
-        assertNotNull("english_spacing switch must be visible in 方案开关", spacing)
-        assertEquals(1, spacing!!.reset)
         val asciiPunct = switches.firstOrNull { it.name == "ascii_punct" }
         assertNotNull(asciiPunct)
         assertEquals(1, asciiPunct!!.reset)
-        assertTrue(
-            "english_spacing.lua must be referenced by the schema",
-            schemaFile.readText().contains("lua_filter@*english_spacing"),
-        )
-        assertTrue(repoFile("rime/lua/english_spacing.lua").isFile)
     }
 
-    /** 词库头部 name 必须与文件名/方案 dictionary 一致，否则部署会去找
-     *  `wanxiang_english.dict.yaml` 而编译失败。 */
+    /** 内置包只含雾凇拼音一套方案：rime-wubi 的 English 方案与 english_spacing.lua 不再打包。 */
     @Test
-    fun `english 词库 name 与方案 dictionary 一致`() {
-        val dictName = repoFile("rime/english.dict.yaml")
-            .useLines { lines -> lines.take(10).firstOrNull { it.startsWith("name:") } }
-            ?.removePrefix("name:")?.trim()
-        assertEquals("english", dictName)
-        assertTrue(repoFile("rime/english.schema.yaml").readText().contains("dictionary: english"))
+    fun `内置资产不再包含 English 方案`() {
+        assertNull(repoFileOrNull("rime/english.schema.yaml"))
+        assertNull(repoFileOrNull("rime/lua/english_spacing.lua"))
     }
 
-    private fun repoFile(rel: String): File {
+    private fun repoFile(rel: String): File = repoFileOrNull(rel) ?: error("$rel not found")
+
+    private fun repoFileOrNull(rel: String): File? {
         var dir: File? = File(System.getProperty("user.dir")).absoluteFile
         while (dir != null) {
             File(dir, "src/main/assets/$rel").takeIf { it.isFile }?.let { return it }
             File(dir, "app/src/main/assets/$rel").takeIf { it.isFile }?.let { return it }
             dir = dir.parentFile
         }
-        error("$rel not found")
+        return null
     }
 }

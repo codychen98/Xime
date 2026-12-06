@@ -7,8 +7,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 内置包含雾凇拼音（构建期 downloadRimeScheme 叠加 rime-ice 包）：
- * 全新安装默认启用并选中 rime_ice，且方案默认英文（ascii_mode reset: 1）。
+ * 内置方案集只有雾凇拼音（构建期 downloadRimeScheme 下载自包含的 rime-ice 定制包）：
+ * 全新安装只启用并选中 rime_ice，且方案默认英文（ascii_mode reset: 1）。
  */
 class BuiltinRimeIceDefaultTest {
 
@@ -33,18 +33,17 @@ class BuiltinRimeIceDefaultTest {
         assertTrue("assets/rime 缺少 rime_ice.schema.yaml", "rime_ice" in installed)
 
         val enabled = SchemeLogic.initialEnabled(SchemaManager.BUILTIN_SCHEMAS, installed)
-        assertEquals("rime_ice", enabled.first())
-        assertTrue("wubi86" in enabled)
+        assertEquals(listOf("rime_ice"), enabled)
+        assertTrue("wubi86" !in installed)
         assertEquals("rime_ice", SchemeLogic.pickCurrent("rime_ice", enabled))
         assertEquals("rime_ice", SchemeLogic.pickCurrent("", enabled))
     }
 
     @Test
-    fun `种子 default_custom 的 schema_list 以 rime_ice 开头`() {
+    fun `种子 default_custom 的 schema_list 只有 rime_ice`() {
         val text = File(assetsRimeDir(), "default.custom.yaml").readText()
         val (stripped, schemas) = SchemaManager.stripSchemaListBlock(text)
-        assertEquals("rime_ice", schemas.first())
-        assertTrue("wubi86" in schemas)
+        assertEquals(listOf("rime_ice"), schemas)
         assertTrue("剥离后不应残留 schema_list", "schema_list:" !in stripped)
         assertEquals("rime_ice", SchemeLogic.pickCurrent("rime_ice", schemas))
     }

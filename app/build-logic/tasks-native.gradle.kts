@@ -252,21 +252,16 @@ val downloadKnf by tasks.registering {
 
 // 离线 ASR 已集成进主版本，KNF 源码始终需要，preBuild 直接依赖 downloadKnf。
 
-// ── 内置方案包（rime-wubi release）──
+// ── 内置方案包（雾凇拼音 rime-ice 定制包，fork release）──
 // 方案内容不再以 submodule 引入：构建时按固定 release 版本下载 zip、校验 sha256，
 // 解压到 src/main/assets/rime（gitignore，随 APK 打包）。
-// 升级版本：改 rimeSchemeVersion + rimeSchemeSha256（release 页附带的 .sha256 资产），
-// 或用 -PrimeSchemeVersion=… -PrimeSchemeSha256=… 临时覆盖。
-val rimeSchemeVersion = providers.gradleProperty("rimeSchemeVersion").getOrElse("2.2.2")
-val rimeSchemeSha256 = providers.gradleProperty("rimeSchemeSha256")
-    .getOrElse("9e57b05b79e40a84f80b35734238dcd92b40db46b6818c08a8469596defd2d9e")
-
-// 内置雾凇拼音（rime-ice，fork release 重新打包：去掉与 rime-wubi 冲突的 default.yaml/lua，
-// 方案 yaml 默认英文 ascii_mode reset: 1）。与 rime-wubi 解压到同一目录，文件不得重名。
-// 覆盖：-PrimeIceVersion=… -PrimeIceSha256=…
+// 自包含：仅 rime_ice + melt_eng + radical_pinyin，自带 default.yaml / opencc / lua，
+// schema_list 仅 rime_ice，方案 yaml 默认英文（ascii_mode reset: 1）+ 半角标点（ascii_punct reset: 1）。
+// 升级版本：改 rimeIceVersion + rimeIceSha256（release 页附带的 .sha256 资产），
+// 或用 -PrimeIceVersion=… -PrimeIceSha256=… 临时覆盖。
 val rimeIceVersion = providers.gradleProperty("rimeIceVersion").getOrElse("2026.06.30")
 val rimeIceSha256 = providers.gradleProperty("rimeIceSha256")
-    .getOrElse("5146d6fe6dedcbea18ee0e8d86c74e304d62e60a8ae33bedbff1e89c8dfd8a78")
+    .getOrElse("75ed7d54b9c96e0b97153aad1081f05d9d9a2e8c1d3e6a495e3c491e5d9f4ec6")
 
 /** 下载 zip 并按 sha256 校验（已存在且校验通过则跳过）；镜像可能返回错误页，失败再走官方源。 */
 fun fetchVerifiedZip(url: String, zipFile: File, expectedSha: String, label: String, overrideHint: String) {
@@ -315,32 +310,22 @@ fun danglingDictImports(dir: File): List<String> {
 
 val downloadRimeScheme by tasks.registering {
     group = "rime"
-    description = "下载并解压 rime-wubi $rimeSchemeVersion + rime-ice $rimeIceVersion 方案包到 src/main/assets/rime"
+    description = "下载并解压内置雾凇拼音 rime-ice $rimeIceVersion 方案包到 src/main/assets/rime"
 
-    val version = rimeSchemeVersion
-    val expectedSha = rimeSchemeSha256
     val iceVersion = rimeIceVersion
     val iceSha = rimeIceSha256
     val targetDir = file("src/main/assets/rime")
-    val zipFile = layout.buildDirectory.file("rime-wubi-$version.zip").get().asFile
-    val iceZipFile = layout.buildDirectory.file("rime-ice-xime-$iceVersion.zip").get().asFile
-    val stampFile = layout.buildDirectory.file("rime-scheme/$version-ice-$iceVersion.stamp").get().asFile
-    val url = "https://github.com/kingzcheung/rime-wubi/releases/download/$version/rime-wubi-$version.zip"
+    val iceZipFile = layout.buildDirectory.file("rime-ice-xime-builtin-$iceVersion.zip").get().asFile
+    val stampFile = layout.buildDirectory.file("rime-scheme/ice-builtin-$iceVersion.stamp").get().asFile
     val iceUrl = "https://github.com/codychen98/Xime/releases/download/" +
-        "scheme-rime-ice-$iceVersion/rime-ice-xime-$iceVersion.zip"
+        "scheme-rime-ice-builtin-$iceVersion/rime-ice-xime-builtin-$iceVersion.zip"
 
-    inputs.property("version", version)
-    inputs.property("sha256", expectedSha)
     inputs.property("iceVersion", iceVersion)
     inputs.property("iceSha256", iceSha)
     outputs.dir(targetDir)
     outputs.file(stampFile)
 
     doLast {
-        fetchVerifiedZip(
-            url, zipFile, expectedSha, "rime-wubi $version",
-            "-PrimeSchemeVersion=… -PrimeSchemeSha256=…"
-        )
         fetchVerifiedZip(
             iceUrl, iceZipFile, iceSha, "rime-ice $iceVersion",
             "-PrimeIceVersion=… -PrimeIceSha256=…"
@@ -349,11 +334,11 @@ val downloadRimeScheme by tasks.registering {
         targetDir.deleteRecursively()
         targetDir.mkdirs()
         copy {
-            from(zipTree(zipFile))
+            from(zipTree(iceZipFile))
             into(targetDir)
             includeEmptyDirs = false
             eachFile {
-                // 去掉 zip 内顶层 rime-wubi-<version>/ 目录
+                // 去掉 zip 内顶层 rime-ice-xime-builtin-<version>/ 目录
                 if (relativePath.segments.size > 1) {
                     relativePath = org.gradle.api.file.RelativePath(
                         true, *relativePath.segments.drop(1).toTypedArray()
@@ -367,44 +352,10 @@ val downloadRimeScheme by tasks.registering {
             println("跳过方案包内的 handwriting.schema.yaml（改由 app 自带）")
         }
 
-        // 雾凇包叠加到同一目录：重名即打包错误（会静默覆盖 rime-wubi 的文件），直接失败
-        copy {
-            from(zipTree(iceZipFile))
-            into(targetDir)
-            includeEmptyDirs = false
-            eachFile {
-                if (relativePath.segments.size > 1) {
-                    relativePath = org.gradle.api.file.RelativePath(
-                        true, *relativePath.segments.drop(1).toTypedArray()
-                    )
-                }
-                if (File(targetDir, relativePath.pathString).exists()) {
-                    throw GradleException("rime-ice 包与 rime-wubi 包文件重名：${relativePath.pathString}")
-                }
-            }
-        }
-
-        // 全新安装的启用列表来自种子 default.custom.yaml 的 schema_list（首启迁入 prefs），
-        // 不是 BUILTIN_SCHEMAS：把 rime_ice 插到首位，首启即启用并选中雾凇拼音
-        val defaultCustom = File(targetDir, "default.custom.yaml")
-        if (defaultCustom.isFile) {
-            val lines = defaultCustom.readLines()
-            val header = lines.indexOfFirst { it.trim() == "schema_list:" }
-            if (header < 0) throw GradleException("default.custom.yaml 缺少 schema_list，无法加入 rime_ice")
-            if (lines.none { it.trim() == "- schema: rime_ice" }) {
-                val indent = lines.getOrNull(header + 1)
-                    ?.takeIf { it.trim().startsWith("- schema:") }
-                    ?.takeWhile { it == ' ' }
-                    ?: (lines[header].takeWhile { it == ' ' } + "  ")
-                val patched = lines.take(header + 1) + "$indent- schema: rime_ice" + lines.drop(header + 1)
-                defaultCustom.writeText(patched.joinToString("\n", postfix = "\n"))
-            }
-        }
-
         val required = listOf(
             "default.yaml", "default.custom.yaml",
-            "pinyin_simp.dict.yaml", "opencc/STCharacters.ocd2",
-            "rime_ice.schema.yaml", "rime_ice.dict.yaml", "cn_dicts/base.dict.yaml"
+            "rime_ice.schema.yaml", "rime_ice.dict.yaml", "cn_dicts/base.dict.yaml",
+            "opencc/STCharacters.ocd2", "opencc/s2hk.json"
         )
         val missing = required.filterNot { File(targetDir, it).isFile }
         if (missing.isNotEmpty()) {
@@ -416,8 +367,8 @@ val downloadRimeScheme by tasks.registering {
         }
 
         stampFile.parentFile.mkdirs()
-        stampFile.writeText("$version $expectedSha\nrime-ice $iceVersion $iceSha\n")
-        println("方案包 rime-wubi $version + rime-ice $iceVersion 已解压到 ${targetDir.path}")
+        stampFile.writeText("rime-ice-builtin $iceVersion $iceSha\n")
+        println("方案包 rime-ice $iceVersion 已解压到 ${targetDir.path}")
     }
 }
 

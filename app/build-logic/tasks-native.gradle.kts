@@ -372,6 +372,38 @@ val downloadRimeScheme by tasks.registering {
     }
 }
 
+// ── 内置语法模型（librime-octagram 搭配模型 XimeGboard.gram，fork release）──
+// 来源 Murchey/Xime-Gboardlike a2e6421（GPL-3.0）；下载到 src/main/assets/gram（gitignore）。
+val grammarModelTag = providers.gradleProperty("grammarModelTag")
+    .getOrElse("grammar-xime-gboard-a2e6421")
+val grammarModelSha256 = providers.gradleProperty("grammarModelSha256")
+    .getOrElse("ac48187814282683b4883b9ba5c7a1851852b59b97e83c0c2b6698f847a4e7fb")
+
+val downloadGrammarModel by tasks.registering {
+    group = "rime"
+    description = "下载内置语法模型 XimeGboard.gram 到 src/main/assets/gram"
+
+    val tag = grammarModelTag
+    val sha = grammarModelSha256
+    val targetFile = file("src/main/assets/gram/XimeGboard.gram")
+    val stampFile = layout.buildDirectory.file("grammar-model/$tag.stamp").get().asFile
+    val url = "https://github.com/codychen98/Xime/releases/download/$tag/XimeGboard.gram"
+
+    inputs.property("grammarModelTag", tag)
+    inputs.property("grammarModelSha256", sha)
+    outputs.file(targetFile)
+    outputs.file(stampFile)
+
+    doLast {
+        fetchVerifiedZip(
+            url, targetFile, sha, "grammar model $tag",
+            "-PgrammarModelTag=… -PgrammarModelSha256=…"
+        )
+        stampFile.parentFile.mkdirs()
+        stampFile.writeText("grammar-model $tag $sha\n")
+    }
+}
+
 // ── librime native 构建输入保障（修"改了 C++ 代码 Run 不重编"）──
 // 1) librime-t9 权威源码在顶层 jni/librime-t9；构建期把它符号链接为
 //    plugins/librime-t9（物理单份），既让 librime 插件构建能找到它，
@@ -419,9 +451,11 @@ tasks.named("preBuild").configure {
     dependsOn(downloadKnf)
     dependsOn(buildTrie)
     dependsOn(downloadRimeScheme)
+    dependsOn(downloadGrammarModel)
 }
 
 // 单测把 src/main/assets 当资源目录读（OpenccAssetsTest 等），同样依赖方案包就绪
 tasks.withType<Test>().configureEach {
     dependsOn(downloadRimeScheme)
+    dependsOn(downloadGrammarModel)
 }

@@ -7,6 +7,7 @@ import com.kingzcheung.xime.settings.PersonalDictManager
 import com.kingzcheung.xime.settings.SchemaConfigHelper
 import com.kingzcheung.xime.settings.FuzzyPinyinManager
 import com.kingzcheung.xime.settings.GramActivation
+import com.kingzcheung.xime.settings.GramBundledModel
 import com.kingzcheung.xime.settings.MarketVersionStore
 import com.kingzcheung.xime.settings.SchemaManager
 import com.kingzcheung.xime.scheme.SchemeFiles
@@ -68,6 +69,7 @@ object RimeConfigHelper {
         FuzzyPinyinManager.reconcile(context)
         // 为所有启用方案打个人词库补丁
         PersonalDictManager.ensureSchemaPacks(context)
+        GramBundledModel.ensureInstalled(context)
         GrammarGuard.neutraliseMissing(rimeDir)
         // 不再在初始化阶段删 build：build 是否重建统一由 ensureDeployment()
         // 按增量优先策略决定，避免配置变化即全量重编译（60MB 词库持锁 30s+）。
@@ -271,6 +273,8 @@ object RimeConfigHelper {
         SchemaManager.applyEnabledSchemasToDefaultYaml(context)
         FuzzyPinyinManager.reconcile(context)
         runBlocking { PersonalDictManager.ensureSchemaPacks(context) }
+        GramBundledModel.ensureInstalled(context)
+        GrammarGuard.neutraliseMissing(rimeDir)
         // build 是否重建统一由 ensureDeployment() 决定（缺失/半成品时强制 fullCheck）
 
         return Pair(rimeDir.absolutePath, rimeDir.absolutePath)

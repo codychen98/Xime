@@ -104,7 +104,8 @@ object SettingsPreferences {
     
     private const val KEY_KEYBOARD_HEIGHT_DP = "keyboard_height_dp"
     private const val KEY_KEYBOARD_HEIGHT_DP_LANDSCAPE = "keyboard_height_dp_landscape"
-    const val DEFAULT_KEYBOARD_HEIGHT_PERCENT = 35
+    /** 竖屏默认键盘高度占屏比例：对齐用户 fcitx5 偏好 keyboard_height_percent=30（原 35）。 */
+    const val DEFAULT_KEYBOARD_HEIGHT_PERCENT = 30
     /** 横屏默认高度 = 竖屏高度（长边）× 此百分比。约等于旧值（横屏短边 × 49%），但基数稳定、与竖屏语义统一 */
     const val DEFAULT_KEYBOARD_HEIGHT_PERCENT_LANDSCAPE = 25
 

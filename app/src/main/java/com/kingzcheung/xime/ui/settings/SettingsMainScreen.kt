@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.twotone.LibraryBooks
+import androidx.compose.material.icons.automirrored.twotone.Sort
 import androidx.compose.material.icons.twotone.AutoAwesome
 import androidx.compose.material.icons.twotone.AutoFixHigh
 import androidx.compose.material.icons.twotone.Backup
@@ -89,6 +90,7 @@ fun SettingsMainContent(
     onNavigateToSmartPrediction: () -> Unit,
     onNavigateToCorrection: () -> Unit = {},
     onNavigateToFuzzyPinyin: () -> Unit = {},
+    onNavigateToGrammarModel: () -> Unit = {},
     onNavigateToSpeechToText: () -> Unit,
     onNavigateToAbout: () -> Unit,
     onNavigateToClipboard: () -> Unit = {},
@@ -290,6 +292,18 @@ fun SettingsMainContent(
                         title = tr(R.string.s_mohupinyin),
                         subtitle = tr(R.string.s_mohupinyin_jianjie),
                         onClick = onNavigateToFuzzyPinyin,
+                        showArrow = true
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 56.dp),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    SettingsItem(
+                        icon = Icons.AutoMirrored.TwoTone.Sort,
+                        title = tr(R.string.s_yufamoxing),
+                        subtitle = tr(R.string.s_yufamoxing_fu),
+                        onClick = onNavigateToGrammarModel,
                         showArrow = true
                     )
                 })

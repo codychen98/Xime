@@ -26,6 +26,8 @@ object SettingsRoutes {
     const val SmartPrediction = "smart_prediction"
     const val Correction = "correction"
     const val FuzzyPinyin = "fuzzy_pinyin"
+    const val GrammarModel = "grammar_model"
+    const val GrammarParams = "grammar_params/{language}"
     const val SpeechToText = "speech_to_text"
     const val About = "about"
     const val Developer = "developer"
@@ -40,4 +42,7 @@ object SettingsRoutes {
     const val Backup = "backup"
     const val SchemaDictBrowser = "schema_dict_browser"
     const val RimeFileBrowser = "rime_file_browser"
+
+    fun grammarParams(language: String): String =
+        "grammar_params/" + android.net.Uri.encode(language)
 }

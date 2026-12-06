@@ -135,7 +135,7 @@
     <string name="s_yishanchu_gewenjian">已删除 %1$s 个文件</string>
     <string name="s_xiezaishibai">卸载失败: %1$s</string>
     <string name="s_shiyongzhong_bunengshanchu_yasuobao">使用中的方案集不能删除压缩包，请先切换到其他方案集</string>
-    <string name="s_xitongneizhifangan">系统内置方案</string>
+    <string name="s_xitongneizhifangan">雾凇拼音(定制)</string>
     <string name="s_lixianmoxing">离线模型</string>
     <string name="s_lianxiang_shouxie_yuyinshibiem_92b32">联想 / 手写 / 语音识别模型，清除后需重新下载</string>
     <string name="s_fanganbianyihuancun">方案编译缓存</string>

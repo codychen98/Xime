@@ -136,7 +136,7 @@ internal object UiTextFallback {
         R.string.s_yishanchu_gewenjian to "已删除 %1\$s 个文件",
         R.string.s_xiezaishibai to "卸载失败: %1\$s",
         R.string.s_shiyongzhong_bunengshanchu_yasuobao to "使用中的方案集不能删除压缩包，请先切换到其他方案集",
-        R.string.s_xitongneizhifangan to "系统内置方案",
+        R.string.s_xitongneizhifangan to "雾凇拼音(定制)",
         R.string.s_lixianmoxing to "离线模型",
         R.string.s_lianxiang_shouxie_yuyinshibiem_92b32 to "联想 / 手写 / 语音识别模型，清除后需重新下载",
         R.string.s_fanganbianyihuancun to "方案编译缓存",

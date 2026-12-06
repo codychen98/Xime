@@ -132,7 +132,7 @@
     <string name="s_yishanchu_gewenjian">已刪除 %1$s 個檔案</string>
     <string name="s_xiezaishibai">解除安裝失敗: %1$s</string>
     <string name="s_shiyongzhong_bunengshanchu_yasuobao">使用中的方案集不能刪除壓縮檔，請先切換到其他方案集</string>
-    <string name="s_xitongneizhifangan">系統內建方案</string>
+    <string name="s_xitongneizhifangan">霧凇拼音(定制)</string>
     <string name="s_lixianmoxing">離線模型</string>
     <string name="s_lianxiang_shouxie_yuyinshibiem_92b32">聯想 / 手寫 / 語音辨識模型，清除後需重新下載</string>
     <string name="s_fanganbianyihuancun">方案編譯快取</string>

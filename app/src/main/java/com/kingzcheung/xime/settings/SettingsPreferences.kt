@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.kingzcheung.xime.clipboard.ClipboardImageStore
 import com.kingzcheung.xime.plugin.core.runtime.PluginManager
+import com.kingzcheung.xime.service.AppLanguageRules
 
 object SettingsPreferences {
     private const val PREFS_NAME = "kime_settings"
@@ -160,6 +161,47 @@ object SettingsPreferences {
     fun setAsciiModeOverride(context: Context, value: String) {
         val v = if (value == ASCII_OVERRIDE_ENGLISH || value == ASCII_OVERRIDE_CHINESE) value else ""
         getPrefs(context).edit().putString(KEY_ASCII_MODE_OVERRIDE, v).apply()
+    }
+
+    /**
+     * 按应用默认语言（逻辑见 [AppLanguageRules]）：
+     * - per_app_ascii_rules：JSON {"pkg": "english"|"chinese"}
+     * - ascii_global_fallback：无规则应用的兜底语言，"" = 跟随方案（默认）
+     * - ascii_learned_apps：输入过的应用列表 JSON [{"pkg", "lastUsed"}]，供设置页展示
+     */
+    private const val KEY_PER_APP_ASCII_RULES = "per_app_ascii_rules"
+    private const val KEY_ASCII_GLOBAL_FALLBACK = "ascii_global_fallback"
+    private const val KEY_ASCII_LEARNED_APPS = "ascii_learned_apps"
+
+    fun getPerAppAsciiRules(context: Context): Map<String, String> =
+        AppLanguageRules.parseRules(getPrefs(context).getString(KEY_PER_APP_ASCII_RULES, null))
+
+    /** lang 为 "" / 非法值时移除该应用规则 */
+    fun setPerAppAsciiRule(context: Context, pkg: String, lang: String) {
+        val updated = AppLanguageRules.withRule(getPerAppAsciiRules(context), pkg, lang)
+        getPrefs(context).edit()
+            .putString(KEY_PER_APP_ASCII_RULES, AppLanguageRules.serializeRules(updated))
+            .apply()
+    }
+
+    fun getAsciiGlobalFallback(context: Context): String =
+        AppLanguageRules.normalizeLanguage(getPrefs(context).getString(KEY_ASCII_GLOBAL_FALLBACK, ""))
+
+    fun setAsciiGlobalFallback(context: Context, lang: String) {
+        getPrefs(context).edit()
+            .putString(KEY_ASCII_GLOBAL_FALLBACK, AppLanguageRules.normalizeLanguage(lang))
+            .apply()
+    }
+
+    fun getAsciiLearnedApps(context: Context): List<AppLanguageRules.LearnedApp> =
+        AppLanguageRules.parseLearnedApps(getPrefs(context).getString(KEY_ASCII_LEARNED_APPS, null))
+
+    fun recordAsciiLearnedApp(context: Context, pkg: String?, now: Long = System.currentTimeMillis()) {
+        if (pkg.isNullOrBlank()) return
+        val updated = AppLanguageRules.recordLearnedApp(getAsciiLearnedApps(context), pkg, now)
+        getPrefs(context).edit()
+            .putString(KEY_ASCII_LEARNED_APPS, AppLanguageRules.serializeLearnedApps(updated))
+            .apply()
     }
 
 

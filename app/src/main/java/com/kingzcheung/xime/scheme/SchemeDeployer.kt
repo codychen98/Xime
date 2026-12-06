@@ -41,8 +41,6 @@ internal object SchemeDeployer {
         // 坏档先修：librime 解析失败会整份丢弃 custom.yaml，写入者往坏文件里追加只会越写越乱。
         RimeConfigHelper.repairBrokenCustomYaml(rimeDir)
         seedDefaultCustom(context, rimeDir)
-        // 老内置安装升级：补新增的 english 方案文件；第三方方案集跳过。
-        RimeConfigHelper.ensureBuiltinSchemaFiles(context, rimeDir)
         // 启用列表是状态，schema_list 是派生物：每次部署前重新镜像。
         SchemaManager.applyEnabledSchemasToDefaultYaml(context)
         // 模糊拼音是用户级状态，部署前物化成各方案 custom.yaml 的托管块。

@@ -6,6 +6,7 @@ import android.util.Log
 import com.kingzcheung.xime.settings.PersonalDictManager
 import com.kingzcheung.xime.settings.SchemaConfigHelper
 import com.kingzcheung.xime.settings.FuzzyPinyinManager
+import com.kingzcheung.xime.settings.GramActivation
 import com.kingzcheung.xime.settings.MarketVersionStore
 import com.kingzcheung.xime.settings.SchemaManager
 import com.kingzcheung.xime.scheme.SchemeFiles
@@ -67,6 +68,7 @@ object RimeConfigHelper {
         FuzzyPinyinManager.reconcile(context)
         // 为所有启用方案打个人词库补丁
         PersonalDictManager.ensureSchemaPacks(context)
+        GrammarGuard.neutraliseMissing(rimeDir)
         // 不再在初始化阶段删 build：build 是否重建统一由 ensureDeployment()
         // 按增量优先策略决定，避免配置变化即全量重编译（60MB 词库持锁 30s+）。
 
@@ -112,6 +114,10 @@ object RimeConfigHelper {
 
             // 补丁文件坏档会让 librime 静默丢弃整份 patch，先修复再部署。
             val customRepaired = repairBrokenCustomYaml(SchemeFiles.rimeDir(context))
+            // 语法模型缺失会卡死 octagram 初始化；全局模型可能早于新启用的方案，部署前补齐补丁。
+            val grammarHealed = GrammarGuard.neutraliseMissing(SchemeFiles.rimeDir(context))
+            val gramFailures = GramActivation.syncConfigured(context)
+            if (gramFailures > 0) FileLogger.w(TAG, "Grammar patch sync failed for $gramFailures schema(s)")
 
             // 部署中断留下的半成品产物 mtime 比源文件新，维护会当作“已是最新”跳过，
             // 必须先删掉才会重编。
@@ -119,12 +125,12 @@ object RimeConfigHelper {
             val missing = missingCompiledSchemas(context)
             // 冷启动自检每进程一次；有缺失产物/补回基础文件/删过半成品时必须重跑
             if (!fullCheck && startupCheckDone && missing.isEmpty() &&
-                !brokenRemoved && restored == 0 && customRepaired == 0
+                !brokenRemoved && restored == 0 && customRepaired == 0 && grammarHealed == 0
             ) {
                 return true
             }
             val needFull = fullCheck || restored > 0 || brokenRemoved ||
-                missing.isNotEmpty() || customRepaired > 0
+                missing.isNotEmpty() || customRepaired > 0 || grammarHealed > 0
             Log.i(
                 TAG,
                 "Deploying: fullCheck=$needFull, missing=${missing.size}, " +

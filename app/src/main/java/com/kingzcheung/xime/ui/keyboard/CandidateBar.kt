@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -173,6 +174,10 @@ fun CandidateBar(
     val spacingPx = with(density) { 4.dp.toPx() }
 
     val screenWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    // 剪贴板建议条下工具栏行的宽度上限：非 weighted 子项先于 weight(1f) 的候选
+    // LazyRow 参与测量，不封顶的话按钮一多会把候选区挤到零宽。40% 屏宽放得下常用
+    // 按钮，超出部分依赖该行自身的 horizontalScroll 滚动查看。
+    val toolbarMaxWidth = with(density) { (screenWidthPx * 0.4f).toDp() }
     val rowPaddingPx = with(density) { 16.dp.toPx() }
     val rightSidePx = with(density) {
         val moreBtn = if (callbacks.onShowMoreCandidates != null) 38.dp.toPx() else 0f
@@ -550,39 +555,14 @@ fun CandidateBar(
                     // 显示内联建议时隐藏工具栏按钮区，把宽度让给建议；logo 与
                     // 收起按钮保留，退格回到 idle 时的状态感知不变
                     if (inlineSuggestions.isEmpty()) {
-                        Row(
+                        ToolbarActionsRow(
+                            actions = toolbarActions,
+                            tint = iconButtonTint,
                             modifier = Modifier
                                 .weight(1f, fill = true)
                                 .horizontalScroll(rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.End,
-                        ) {
-                            if (toolbarActions.isNotEmpty()) {
-                                toolbarActions.forEach { action ->
-                                    val interactionSource = remember { MutableInteractionSource() }
-                                    val isPressed by interactionSource.collectIsPressedAsState()
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(horizontal = 5.dp)
-                                            .size(IconButtonSize)
-                                            // 工具栏在 horizontalScroll 内：用 tolerantClick 容忍轻点的小位移，
-                                            // 避免 ROM 手势判定吃掉点击（与候选条目同因）
-                                            .tolerantClick(
-                                                showRipple = false,
-                                                interactionSource = interactionSource,
-                                                onClick = action.onClick
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        ToolbarButtonIcon(
-                                            item = action.item,
-                                            tint = if (isPressed) iconButtonTint.copy(alpha = 0.6f) else iconButtonTint,
-                                            modifier = Modifier.size(IconButtonGlyphSize),
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        )
                     }
 
                     if (callbacks.onHideKeyboard != null) {
@@ -628,6 +608,20 @@ fun CandidateBar(
                             )
                         }
                     }
+                }
+                // 剪贴板建议条与工具栏共存（上游 issue ximeiorg/Xime#1377 / fcitx5 行为）：
+                // 复制后建议条显示期间工具栏不再被隐藏。候选 LazyRow 仍占 weight(1f) 可滚动；
+                // 工具栏行内容自适应、上限屏宽 40%（[toolbarMaxWidth]），按钮多时自身内滚动。
+                state is CandidateBarState.ClipboardDisplay
+                    && toolbarActions.isNotEmpty()
+                    && inlineSuggestions.isEmpty() -> {
+                    ToolbarActionsRow(
+                        actions = toolbarActions,
+                        tint = iconButtonTint,
+                        modifier = Modifier
+                            .widthIn(max = toolbarMaxWidth)
+                            .horizontalScroll(rememberScrollState()),
+                    )
                 }
                 displayAssociation.isNotEmpty() && callbacks.onClearAssociation != null -> {
                     val clearInteractionSource = remember { MutableInteractionSource() }
@@ -696,6 +690,53 @@ fun CandidateBar(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * 工具栏按钮行（idle 态与剪贴板建议条态共用）。
+ *
+ * 布局契约：宽度约束必须由调用方通过 [modifier] 给出——idle 态用
+ * weight(1f, fill = true) 吃满剩余宽度并把按钮推到最右；剪贴板建议条态用
+ * widthIn(max = 屏宽 40%) 封顶（本行是非 weighted 子项，会先于候选 LazyRow 的
+ * weight(1f) 参与测量，不封顶会在按钮多时把候选区挤到零宽），超出时依赖本行
+ * 自身的 horizontalScroll 滚动查看。
+ */
+@Composable
+private fun ToolbarActionsRow(
+    actions: List<ToolbarAction>,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.End,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = horizontalArrangement,
+    ) {
+        actions.forEach { action ->
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 5.dp)
+                    .size(IconButtonSize)
+                    // 工具栏在 horizontalScroll 内：用 tolerantClick 容忍轻点的小位移，
+                    // 避免 ROM 手势判定吃掉点击（与候选条目同因）
+                    .tolerantClick(
+                        showRipple = false,
+                        interactionSource = interactionSource,
+                        onClick = action.onClick
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                ToolbarButtonIcon(
+                    item = action.item,
+                    tint = if (isPressed) tint.copy(alpha = 0.6f) else tint,
+                    modifier = Modifier.size(IconButtonGlyphSize),
+                )
             }
         }
     }

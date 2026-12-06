@@ -1227,4 +1227,15 @@
 
     <string name="s_weiqidong">未启动</string>
     <string name="s_weilianjiedaoshebei">未连接到设备</string>
+
+    <string name="s_yingyongmorenyuyan">应用默认语言</string>
+    <string name="s_yingyongmorenyuyan_shuoming">按应用设置键盘打开时的中/英文；手动切换在离开该应用前保持</string>
+    <string name="s_weishezhiyingyongdemorenyuyan">未设置应用的默认语言</string>
+    <string name="s_weishezhiyingyong_shuoming">没有单独规则的应用使用此设置</string>
+    <string name="s_gensuifangan">跟随方案</string>
+    <string name="s_gensuimoren">跟随默认</string>
+    <string name="s_yuyan_zhongwen">中文</string>
+    <string name="s_yuyan_yingwen">英文</string>
+    <string name="s_yongguodeyingyong">用过的应用</string>
+    <string name="s_zanwuyongguodeyingyong">在任意应用中用键盘输入后，该应用会出现在这里</string>
 </resources>

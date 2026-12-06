@@ -1220,4 +1220,15 @@
 
     <string name="s_weiqidong">未啟動</string>
     <string name="s_weilianjiedaoshebei">未連線到裝置</string>
+
+    <string name="s_yingyongmorenyuyan">應用預設語言</string>
+    <string name="s_yingyongmorenyuyan_shuoming">按應用設定鍵盤開啟時的中/英文；手動切換在離開該應用前保持</string>
+    <string name="s_weishezhiyingyongdemorenyuyan">未設定應用的預設語言</string>
+    <string name="s_weishezhiyingyong_shuoming">沒有單獨規則的應用使用此設定</string>
+    <string name="s_gensuifangan">跟隨方案</string>
+    <string name="s_gensuimoren">跟隨預設</string>
+    <string name="s_yuyan_zhongwen">中文</string>
+    <string name="s_yuyan_yingwen">英文</string>
+    <string name="s_yongguodeyingyong">用過的應用</string>
+    <string name="s_zanwuyongguodeyingyong">在任意應用中用鍵盤輸入後，該應用會出現在這裡</string>
 </resources>

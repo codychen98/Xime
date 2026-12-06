@@ -1167,6 +1167,16 @@ internal object UiTextFallback {
         R.string.s_yipeidui_tai to "已配对 %1\$d 台",
         R.string.s_weiqidong to "未启动",
         R.string.s_weilianjiedaoshebei to "未连接到设备",
+        R.string.s_yingyongmorenyuyan to "应用默认语言",
+        R.string.s_yingyongmorenyuyan_shuoming to "按应用设置键盘打开时的中/英文；手动切换在离开该应用前保持",
+        R.string.s_weishezhiyingyongdemorenyuyan to "未设置应用的默认语言",
+        R.string.s_weishezhiyingyong_shuoming to "没有单独规则的应用使用此设置",
+        R.string.s_gensuifangan to "跟随方案",
+        R.string.s_gensuimoren to "跟随默认",
+        R.string.s_yuyan_zhongwen to "中文",
+        R.string.s_yuyan_yingwen to "英文",
+        R.string.s_yongguodeyingyong to "用过的应用",
+        R.string.s_zanwuyongguodeyingyong to "在任意应用中用键盘输入后，该应用会出现在这里",
         )
     }
 

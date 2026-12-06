@@ -147,8 +147,8 @@ fun SetupWizardScreen(
                 SetupStep.SwitchToIme -> SwitchToImeStep(
                     onCompleted = {
                         // 将当前方案设为第一个已启用的方案
-                        // 否则 currentSchema 保持默认值 "wubi86"，
-                        // 用户可能根本没启用 wubi86，导致键盘无法输入中文
+                        // 否则 currentSchema 可能停留在未启用的方案上，
+                        // 导致键盘无法输入中文
                         val enabled = SchemaManager.getEnabledSchemas(context)
                         if (enabled.isNotEmpty()) {
                             SchemeStore.setCurrent(context, enabled.first())

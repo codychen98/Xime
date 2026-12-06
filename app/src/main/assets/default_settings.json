@@ -1,0 +1,50 @@
+{
+  "sound_enabled": {
+    "t": "b",
+    "v": false
+  },
+  "haptic_mode": {
+    "t": "s",
+    "v": "disabled"
+  },
+  "show_candidate_comments": {
+    "t": "b",
+    "v": false
+  },
+  "association_single_mode": {
+    "t": "b",
+    "v": true
+  },
+  "toolbar_buttons": {
+    "t": "s",
+    "v": "clipboard,emoji,undo,redo,com.kingzcheung.xime.plugin.clipboard_edit:open"
+  },
+  "fuzzy_pinyin_rules": {
+    "t": "ss",
+    "v": [
+      "ian_iang",
+      "un_ong",
+      "huang_wang",
+      "hui_fei",
+      "eng_ong",
+      "an_ang",
+      "z_zh",
+      "on_ong",
+      "h_f",
+      "uan_uang",
+      "c_ch",
+      "in_ing",
+      "an_ai",
+      "g_k",
+      "s_sh",
+      "n_l",
+      "en_eng",
+      "r_l",
+      "un_iong"
+    ]
+  },
+  "ascii_global_fallback": {
+    "t": "s",
+    "v": "english"
+  }
+}

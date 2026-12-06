@@ -1175,8 +1175,6 @@ internal object UiTextFallback {
         R.string.s_gensuimoren to "跟随默认",
         R.string.s_yuyan_zhongwen to "中文",
         R.string.s_yuyan_yingwen to "英文",
-        R.string.s_yongguodeyingyong to "用过的应用",
-        R.string.s_zanwuyongguodeyingyong to "在任意应用中用键盘输入后，该应用会出现在这里",
         R.string.s_sousuoyingyong to "搜索应用",
         R.string.s_yishezhiguize to "已设置规则",
         R.string.s_quanbuyingyong to "全部应用",

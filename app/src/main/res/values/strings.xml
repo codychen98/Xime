@@ -1236,8 +1236,6 @@
     <string name="s_gensuimoren">跟随默认</string>
     <string name="s_yuyan_zhongwen">中文</string>
     <string name="s_yuyan_yingwen">英文</string>
-    <string name="s_yongguodeyingyong">用过的应用</string>
-    <string name="s_zanwuyongguodeyingyong">在任意应用中用键盘输入后，该应用会出现在这里</string>
     <string name="s_sousuoyingyong">搜索应用</string>
     <string name="s_yishezhiguize">已设置规则</string>
     <string name="s_quanbuyingyong">全部应用</string>

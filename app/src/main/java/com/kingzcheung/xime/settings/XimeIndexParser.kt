@@ -3,6 +3,7 @@ package com.kingzcheung.xime.settings
 import com.charleskorn.kaml.Yaml
 import com.charleskorn.kaml.YamlConfiguration
 import com.charleskorn.kaml.YamlMap
+import com.kingzcheung.xime.scheme.SchemeFiles
 
 /**
  * 纯函数层：YAML 文本 → 模型；repo 相对路径解析；版本选择；appVersion 兼容性判定。
@@ -32,9 +33,31 @@ object XimeIndexParser {
     fun parseSubIndex(text: String): SchemesSubIndex =
         yaml.decodeFromString(SchemesSubIndex.serializer(), text)
 
+    /**
+     * 市场索引里的 `builtin` 条目（rime-wubi）与内置包内部 id [SchemeFiles.BUILTIN_PACKAGE_ID] 同名；
+     * 本地改用此 id，使其作为普通第三方包下载/安装，而不是被当成内置方案集的更新。
+     */
+    const val MARKET_BUILTIN_LOCAL_ID = "rime-wubi"
+
     /** 解析扁平索引（rimes/index.yaml），其中 schemas 直接内联 MarketScheme 列表。 */
-    fun parseDirectIndex(text: String): SchemasDirectIndex =
-        yaml.decodeFromString(SchemasDirectIndex.serializer(), text)
+    fun parseDirectIndex(text: String): SchemasDirectIndex {
+        val index = yaml.decodeFromString(SchemasDirectIndex.serializer(), text)
+        return index.copy(schemas = remapBuiltinId(index.schemas))
+    }
+
+    /** 把 id 为 `builtin` 的条目改名为 [MARKET_BUILTIN_LOCAL_ID]；索引已有同名条目时丢弃 `builtin` 条目。 */
+    internal fun remapBuiltinId(schemas: List<MarketScheme>): List<MarketScheme> {
+        val builtinId = SchemeFiles.BUILTIN_PACKAGE_ID
+        if (schemas.none { it.id == builtinId }) return schemas
+        val localIdTaken = schemas.any { it.id == MARKET_BUILTIN_LOCAL_ID }
+        return schemas.mapNotNull { scheme ->
+            when {
+                scheme.id != builtinId -> scheme
+                localIdTaken -> null
+                else -> scheme.copy(id = MARKET_BUILTIN_LOCAL_ID)
+            }
+        }
+    }
 
     /** 解析插件扁平索引（plugins/index.yaml）。 */
     fun parsePluginsDirectIndex(text: String): PluginsDirectIndex =

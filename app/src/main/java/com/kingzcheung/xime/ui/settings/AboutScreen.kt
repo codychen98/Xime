@@ -91,6 +91,11 @@ object AppInfo {
             url = "https://github.com/rime/librime"
         ),
         LicenseItem(
+            name = "Xime-Gboardlike (grammar model XimeGboard)",
+            license = "GPL-3.0",
+            url = "https://github.com/Murchey/Xime-Gboardlike"
+        ),
+        LicenseItem(
             name = "AndroidX Core",
             license = "Apache-2.0",
             url = "https://developer.android.com/jetpack/androidx"

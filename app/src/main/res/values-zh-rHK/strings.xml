@@ -1231,4 +1231,9 @@
     <string name="s_yuyan_yingwen">英文</string>
     <string name="s_yongguodeyingyong">用過的應用</string>
     <string name="s_zanwuyongguodeyingyong">在任意應用中用鍵盤輸入後，該應用會出現在這裡</string>
+    <string name="s_sousuoyingyong">搜尋應用</string>
+    <string name="s_yishezhiguize">已設定規則</string>
+    <string name="s_quanbuyingyong">全部應用</string>
+    <string name="s_zhengzaijiazaiyingyong">正在載入應用…</string>
+    <string name="s_meiyoupipeideyingyong">沒有符合的應用</string>
 </resources>

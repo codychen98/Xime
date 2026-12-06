@@ -129,6 +129,35 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `restore routes allowlisted extra prefs and ignores others`() {
+        val filesDir = tempDir.newFolder("files")
+        val bytes = zipOfText(
+            mapOf(
+                "${BackupManager.META_PREFIX}prefs/recent_usage.json" to """{"emoji":{"t":"s","v":"x"}}""",
+                "${BackupManager.META_PREFIX}prefs/asr_model.json" to """{"id":{"t":"s","v":"m"}}""",
+                "${BackupManager.META_PREFIX}prefs/kime_settings.json" to "{}",
+                "${BackupManager.META_PREFIX}prefs/../evil.json" to "{}",
+            )
+        )
+
+        val result = restore(filesDir, bytes)
+
+        assertTrue(result.isSuccess)
+        assertEquals(setOf("recent_usage", "asr_model"), restoredPrefs.keys)
+        assertTrue(restoredPrefs["recent_usage"]!!.contains("emoji"))
+    }
+
+    @Test
+    fun `extra prefs name accepts only the allowlist`() {
+        assertEquals("recent_usage", BackupManager.extraPrefsName("prefs/recent_usage.json"))
+        assertEquals("asr_model", BackupManager.extraPrefsName("prefs/asr_model.json"))
+        assertEquals(null, BackupManager.extraPrefsName("prefs/plugin_cfg_x.json"))
+        assertEquals(null, BackupManager.extraPrefsName("prefs/recent_usage.xml"))
+        assertEquals(null, BackupManager.extraPrefsName("prefs/sub/recent_usage.json"))
+        assertEquals(null, BackupManager.extraPrefsName("settings.json"))
+    }
+
+    @Test
     fun `restore rejects plugin config id with path separators`() {
         val filesDir = tempDir.newFolder("files")
         val bytes = zipOfText(

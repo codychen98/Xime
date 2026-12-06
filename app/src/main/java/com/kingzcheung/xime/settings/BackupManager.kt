@@ -29,6 +29,7 @@ import java.util.zip.ZipInputStream
  * - rime 目录文件（含 librime userdb 与 t9_digit.userdb，即自造词）在包根
  * - `_xime_backup/settings.json`                    设置项（kime_settings，类型保留）
  * - `_xime_backup/plugin_configs/<pluginId>.json`   插件配置（密文原样，安全换机不解密）
+ * - `_xime_backup/prefs/<name>.json`                其他 prefs（仅 recent_usage、asr_model 白名单）
  * - `_xime_backup/plugins.xml`                      插件注册表（含启用状态）
  * - `_xime_backup/plugins/<pluginId>/…`             插件包（仅完整备份，包体可能数 MB）
  *
@@ -52,6 +53,17 @@ object BackupManager {
     private const val PREFS_NAME_SETTINGS = "kime_settings"
 
     private const val PREFS_PREFIX_PLUGIN_CFG = "plugin_cfg_"
+
+    /** 额外备份的 prefs 文件（最近使用的表情/符号、所选离线语音模型）；恢复只认此名单。 */
+    private val EXTRA_PREFS = listOf("recent_usage", "asr_model")
+    private const val EXTRA_PREFS_ENTRY = "prefs/"
+
+    /** `prefs/<name>.json` 且 name 在 [EXTRA_PREFS] 内时返回 name，其余返回 null。 */
+    internal fun extraPrefsName(rel: String): String? {
+        if (!rel.startsWith(EXTRA_PREFS_ENTRY) || !rel.endsWith(".json")) return null
+        val name = rel.removePrefix(EXTRA_PREFS_ENTRY).removeSuffix(".json")
+        return name.takeIf { it in EXTRA_PREFS }
+    }
 
     /** 方案清单条目（仅完整方案档）：文件所有权/校验记录，随方案本体一起恢复。 */
     private const val SCHEME_REGISTRY_ENTRY = "schemas/registry.json"
@@ -311,6 +323,8 @@ object BackupManager {
                         val data = zis.readBytes()
                         when {
                             rel == "settings.json" -> prefsRestorer(PREFS_NAME_SETTINGS, data)
+                            rel.startsWith(EXTRA_PREFS_ENTRY) ->
+                                extraPrefsName(rel)?.let { prefsRestorer(it, data) }
                             rel.startsWith("plugin_configs/") && rel.endsWith(".json") -> {
                                 val pluginId = rel.removePrefix("plugin_configs/").removeSuffix(".json")
                                 if (isSafeId(pluginId)) {
@@ -501,6 +515,13 @@ object BackupManager {
                         prefsToJson(prefs).toByteArray(Charsets.UTF_8)
                 }
             }
+
+        for (name in EXTRA_PREFS) {
+            val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            if (prefs.all.isEmpty()) continue
+            entries += (META_PREFIX + EXTRA_PREFS_ENTRY + "$name.json") to
+                prefsToJson(prefs).toByteArray(Charsets.UTF_8)
+        }
 
         // 数据库（剪贴板、导入词库、n 元组等元数据）：先 checkpoint 再整文件收进备份。
         val dbFile = context.getDatabasePath("xime.db")

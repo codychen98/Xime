@@ -128,7 +128,7 @@ fun GrammarParamsScreen(
     }
 
     Scaffold(
-        containerColor = settingsPageContainerColor(),
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
                 title = {
@@ -150,7 +150,7 @@ fun GrammarParamsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = settingsPageContainerColor(),
+                    containerColor = MaterialTheme.colorScheme.surface,
                 ),
             )
         },

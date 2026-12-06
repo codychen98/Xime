@@ -116,7 +116,7 @@ fun GrammarModelSettingsContent(
     }
 
     Scaffold(
-        containerColor = settingsPageContainerColor(),
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
                 title = { Text(tr(R.string.s_yufamoxing)) },
@@ -129,7 +129,7 @@ fun GrammarModelSettingsContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = settingsPageContainerColor(),
+                    containerColor = MaterialTheme.colorScheme.surface,
                 ),
             )
         },

@@ -697,8 +697,8 @@ keyboard:
       # ── 第四行功能键（fcitx5 宽度：?123/回车 0.15、逗号/中英/句号 0.1、空格占满余宽）──
       # ?123：单击切面板，长按弹出「数字 / 常用符号」（命令值走键盘按键路由）
       mode_change: { width: 1.5, tap: { action: command, value: mode_change, bubble: false }, long_press: { display: bubble, values: [ { label: "数字", action: command, value: mode_change_number }, { label: "常用符号", action: command, value: mode_change_common_symbol } ] } }
-      # 逗号键，label 为中文显示，value 为英文显示+提交值（rime ascii_punct 转全角）
-      comma: { width: 1, tap: { label: "，", value: "," }, long_press: { display: "bubble", values: [{ action: commit, value: "," }, { action: commit, value: "." }] } }
+      # 逗号键（fcitx5 CommaKey，标点插件关闭：中文模式也上屏半角逗号；内置雾凇 ascii_punct reset: 1）
+      comma: { width: 1, tap: { label: ",", value: "," }, long_press: { display: "bubble", values: [{ action: commit, value: "," }, { action: commit, value: "." }] } }
       # 中/英切换键，label 为按键显示文字
       earth: { width: 1, tap: { label: "@language", action: "toggle_ascii" }, long_press: { display: "bubble", values: [ { label: "选择输入法", action: "command", value: "show_ime_picker" } ] } }
       # 空格键：单击上屏空格；长按气泡滑选 中/英、语音、选择输入法
@@ -712,18 +712,18 @@ keyboard:
             - { label: "中/英", action: toggle_ascii }
             - { label: "语音", action: voice }
             - { label: "选择输入法", action: command, value: show_ime_picker }
-      # 句号键（fcitx5 SymbolKey：独立于逗号，宽度 0.1）：中文显示句号，提交半角由 rime 转换
-      # 长按气泡滑选 。，？！
+      # 句号键（fcitx5 SymbolKey：独立于逗号，宽度 0.1；标点插件关闭，中英文一致上屏半角）
+      # 长按气泡滑选 . , ? !
       period:
         width: 1
-        tap: { label: "。", value: "." }
+        tap: { label: ".", value: "." }
         long_press:
           display: bubble
           values:
-            - { action: commit, value: "。" }
-            - { action: commit, value: "，" }
-            - { action: commit, value: "？" }
-            - { action: commit, value: "！" }
+            - { action: commit, value: "." }
+            - { action: commit, value: "," }
+            - { action: commit, value: "?" }
+            - { action: commit, value: "!" }
       # 回车/发送：强调色随主题
       enter: { width: 1.5, background: accent }
   # 英文键盘布局（fcitx5 经典：与中文键盘同款行列与下滑符号，字母跟随 shift 大小写）

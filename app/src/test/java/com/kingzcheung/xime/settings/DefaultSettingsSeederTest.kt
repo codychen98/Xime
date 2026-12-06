@@ -80,6 +80,8 @@ class DefaultSettingsSeederTest {
         assertFalse(root.getJSONObject("show_candidate_comments").getBoolean("v"))
         assertTrue(root.getJSONObject("association_single_mode").getBoolean("v"))
         assertEquals("english", root.getJSONObject("ascii_global_fallback").getString("v"))
+        assertEquals("i", root.getJSONObject("keyboard_height_dp").getString("t"))
+        assertEquals(321, root.getJSONObject("keyboard_height_dp").getInt("v"))
         assertEquals(
             "clipboard,emoji,undo,redo,com.kingzcheung.xime.plugin.clipboard_edit:open",
             root.getJSONObject("toolbar_buttons").getString("v"),

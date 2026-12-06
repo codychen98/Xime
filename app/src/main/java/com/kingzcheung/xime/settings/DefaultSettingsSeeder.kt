@@ -33,6 +33,7 @@ object DefaultSettingsSeeder {
         "per_app_ascii_rules",
         "keyboard_theme",
         "dark_mode",
+        "keyboard_height_dp",
     )
 
     /** 纯判定（可单测）：未标记、未完成引导、且不含任何用户可见设置键。 */

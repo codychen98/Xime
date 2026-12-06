@@ -583,7 +583,10 @@ fun KeyboardView(
                             callbacks.onCandidateSelect(index)
                         }
                     },
-                    // fcitx5 对齐：剪贴板建议条长按 = 编辑该条目（短按 = 上屏不变）
+                    // fcitx5 对齐：剪贴板建议条长按 = 编辑该条目（短按 = 上屏不变）；
+                    // 非剪贴板态保持原有长按候选词弹删除确认的行为。
+                    // CandidateBarCallbacks 只有一个 onCandidateLongPress 槽位：两种
+                    // 语义按 isShowingRecentClipboard 互斥分派（该标志下候选区即剪贴板条）。
                     onCandidateLongPress = { index ->
                         if (candidateState.value.isShowingRecentClipboard) {
                             val item = state.recentClipboardItems.getOrNull(index)
@@ -593,18 +596,17 @@ fun KeyboardView(
                                     item.id
                                 )
                             }
-                        }
-                    },
-                    onCandidateLongPress = { index ->
-                        val railEntry = if (expandedDataMode) railExpanded.getOrNull(index) else null
-                        val word = railEntry?.second?.text
-                            ?: candidateState.value.candidates.getOrNull(index)
-                        if (!word.isNullOrEmpty()) {
-                            deletePending = DeletePendingWord(word) {
-                                if (railEntry != null) {
-                                    callbacks.onGlobalCandidateDelete?.invoke(railEntry.first)
-                                } else {
-                                    callbacks.onCandidateDelete?.invoke(index)
+                        } else {
+                            val railEntry = if (expandedDataMode) railExpanded.getOrNull(index) else null
+                            val word = railEntry?.second?.text
+                                ?: candidateState.value.candidates.getOrNull(index)
+                            if (!word.isNullOrEmpty()) {
+                                deletePending = DeletePendingWord(word) {
+                                    if (railEntry != null) {
+                                        callbacks.onGlobalCandidateDelete?.invoke(railEntry.first)
+                                    } else {
+                                        callbacks.onCandidateDelete?.invoke(index)
+                                    }
                                 }
                             }
                         }

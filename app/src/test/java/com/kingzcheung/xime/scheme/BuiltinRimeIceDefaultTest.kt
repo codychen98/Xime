@@ -40,6 +40,16 @@ class BuiltinRimeIceDefaultTest {
     }
 
     @Test
+    fun `种子 default_custom 的 schema_list 以 rime_ice 开头`() {
+        val text = File(assetsRimeDir(), "default.custom.yaml").readText()
+        val (stripped, schemas) = SchemaManager.stripSchemaListBlock(text)
+        assertEquals("rime_ice", schemas.first())
+        assertTrue("wubi86" in schemas)
+        assertTrue("剥离后不应残留 schema_list", "schema_list:" !in stripped)
+        assertEquals("rime_ice", SchemeLogic.pickCurrent("rime_ice", schemas))
+    }
+
+    @Test
     fun `雾凇方案 ascii_mode 默认英文`() {
         val lines = File(assetsRimeDir(), "rime_ice.schema.yaml").readLines()
         val start = lines.indexOfFirst { it.trim() == "- name: ascii_mode" }

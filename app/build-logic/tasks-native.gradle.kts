@@ -384,6 +384,23 @@ val downloadRimeScheme by tasks.registering {
             }
         }
 
+        // 全新安装的启用列表来自种子 default.custom.yaml 的 schema_list（首启迁入 prefs），
+        // 不是 BUILTIN_SCHEMAS：把 rime_ice 插到首位，首启即启用并选中雾凇拼音
+        val defaultCustom = File(targetDir, "default.custom.yaml")
+        if (defaultCustom.isFile) {
+            val lines = defaultCustom.readLines()
+            val header = lines.indexOfFirst { it.trim() == "schema_list:" }
+            if (header < 0) throw GradleException("default.custom.yaml 缺少 schema_list，无法加入 rime_ice")
+            if (lines.none { it.trim() == "- schema: rime_ice" }) {
+                val indent = lines.getOrNull(header + 1)
+                    ?.takeIf { it.trim().startsWith("- schema:") }
+                    ?.takeWhile { it == ' ' }
+                    ?: (lines[header].takeWhile { it == ' ' } + "  ")
+                val patched = lines.take(header + 1) + "$indent- schema: rime_ice" + lines.drop(header + 1)
+                defaultCustom.writeText(patched.joinToString("\n", postfix = "\n"))
+            }
+        }
+
         val required = listOf(
             "default.yaml", "default.custom.yaml",
             "pinyin_simp.dict.yaml", "opencc/STCharacters.ocd2",

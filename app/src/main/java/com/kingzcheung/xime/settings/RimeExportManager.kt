@@ -32,7 +32,8 @@ import java.util.zip.ZipOutputStream
  * - 插件包与插件/方案清单、设置项与插件配置（见 [BackupManager.collectMetaEntries]）
  *
  * 一律排除"派生/可由引擎重建/另有合并通道"的东西（见 [includeRimeEntry]）：
- * `build/`（librime 编译产物）、`*.bin/.gram/.db*`（二进制词典与模型）、
+ * `build/`（librime 编译产物）、`*.bin/.db*`（二进制词典与库）、内置语法模型
+ * `XimeGboard.gram`（APK 自带，恢复后补回；用户导入的 `.gram` 照常进包）、
  * `*.userdb/`（leveldb 用户词典库）、`default.yaml`（派生基座，恢复后重新镜像 schema_list）、
  * 以及其他设备的 `sync/<其它 id>/`。
  *
@@ -255,6 +256,8 @@ object RimeExportManager {
      * - `build/` 目录：librime 编译产物（本机实测占 rime 目录一半），跨版本不兼容
      * - `*.bin` / `*.db*`：二进制词典与库，编译产物引擎可重建（`.gram` 语法模型是
      *   方案资产不可重建，不排除）
+     * - 顶层 `XimeGboard.gram`：随 APK 分发的内置模型（13.8 MB），恢复后由
+     *   [GramBundledModel.ensureFile] 从 assets 补回；落盘中的 `*.gram.tmp` 同样排除
      * - `*.userdb/` 目录：leveldb 用户词典库——文件级覆盖一致性差，且会吃掉其他设备新词；
      *   自造词改走 `sync/` 文本快照 + 引擎按时间戳合并（见 [SyncManager]）
      * - `default.yaml`：由 `default.custom.yaml` + APK 内置基座派生，恢复后再镜像
@@ -273,6 +276,7 @@ object RimeExportManager {
         if (path == "default.yaml") return false
         if (path.endsWith(".bin")) return false
         if (path.endsWith(".db") || path.endsWith(".db-wal") || path.endsWith(".db-shm")) return false
+        if (path == GramBundledModel.FILE_NAME || path.endsWith(".gram.tmp")) return false
         // leveldb 用户词典**目录**（pinyin_simp.userdb/…）：按路径段精确判断，
         // 否则会把自造词快照 pinyin_simp.userdb.txt 一起误伤
         if (path.split('/').any { it.endsWith(".userdb") }) return false

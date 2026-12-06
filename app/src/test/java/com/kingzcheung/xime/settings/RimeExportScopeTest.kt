@@ -81,6 +81,14 @@ class RimeExportScopeTest {
         }
     }
 
+    @Test
+    fun `bundled grammar model is excluded but imported models are kept`() {
+        assertFalse(included("XimeGboard.gram"))
+        assertFalse(included("XimeGboard.gram.tmp"))
+        assertTrue(included("other.gram"))
+        assertTrue(included("sub/XimeGboard.gram"))
+    }
+
     // ---- 自造词快照：只认本机 installation_id、只收快照本身 ----
 
     @Test

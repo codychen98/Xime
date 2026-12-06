@@ -221,6 +221,9 @@ object BackupManager {
             SchemaManager.applyEnabledSchemasToDefaultYaml(context)
             // 备份可能带回旧方案的模糊拼音块；按恢复后的 prefs 重新对账。
             FuzzyPinyinManager.reconcile(context)
+            // 备份不含内置语法模型文件：按恢复后的 gram_* 偏好补回模型并重写补丁。
+            GramBundledModel.ensureFile(context)
+            GramActivation.syncConfigured(context)
         } catch (e: Exception) {
             Log.e(TAG, "Restore: 重新镜像 schema_list 失败", e)
         }

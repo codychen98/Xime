@@ -1163,6 +1163,32 @@
     <string name="s_fuzzy_conflict_un_on_ong">un = ong 与 on = ong 同时开启时，un/on/ong 会互通。</string>
     <string name="s_fuzzy_conflict_uan_huang">uan = uang 与 huang = wang 同时开启时，wan/wang/huang 会互通。</string>
 
+    <!-- 语法模型 -->
+    <string name="s_yufamoxing">语法模型</string>
+    <string name="s_yufamoxing_fu">导入 .gram 语言模型，全局提升候选排序</string>
+    <string name="s_yufamoxing_shuoming">语言模型根据上文重排候选顺序（纯本地，不联网）。选择一个模型后保存并部署，对所有输入方案全局生效；停用后候选恢复引擎默认排序。</string>
+    <string name="s_yufamoxing_daoru">导入 .gram 文件</string>
+    <string name="s_yufamoxing_daochu">导出</string>
+    <string name="s_yufamoxing_daochuchenggong">导出成功</string>
+    <string name="s_yufamoxing_shanchu">删除</string>
+    <string name="s_yufamoxing_shanchuqueren">删除后不可恢复，确定删除该语法模型？</string>
+    <string name="s_yufamoxing_tingyong">停用</string>
+    <string name="s_baocunbingbushu">保存并部署</string>
+    <string name="s_yufamoxing_canshu">语法参数</string>
+    <string name="s_yufamoxing_canshu_shuoming">不同 .gram 模型的打分尺度不同（有的存 lnP，有的存 lnP+10），参数需按模型调整。切换模型时会载入该模型上次保存的参数。</string>
+    <string name="s_yufamoxing_canshu_zhaiyao">上下文 %1$d ／ 组合 %2$s ／ 非组合 %3$s</string>
+    <string name="s_canshu_yibaocun_qingqiyong">参数已保存，启用该模型后生效</string>
+    <string name="s_huifutuijianzhi">恢复推荐值</string>
+    <string name="s_shangxiawen_lianxiang">上下文联想</string>
+    <string name="s_zuida_shangwen_changdu">最大上下文长度</string>
+    <string name="s_zuixiao_zuhe_changdu">最小组合长度</string>
+    <string name="s_zuhe_chengfa">组合惩罚</string>
+    <string name="s_feizuhe_chengfa">非组合惩罚</string>
+    <string name="s_ruozuhe_chengfa">弱组合惩罚</string>
+    <string name="s_weibu_chengfa">尾部惩罚</string>
+    <string name="s_shuzhi_fanwei">请输入 %1$s–%2$s 的数值</string>
+    <string name="s_zhengshu_fanwei">请输入 %1$d–%2$d 的整数</string>
+
     <!-- 设备互联（局域网直连） -->
     <string name="s_shebeihulian">设备互联</string>
     <string name="s_shebeihulian_shuoming">局域网直连，不经过服务器；两台设备需在同一 WiFi。</string>

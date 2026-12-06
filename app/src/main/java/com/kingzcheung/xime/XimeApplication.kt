@@ -16,6 +16,7 @@ import com.kingzcheung.xime.plugin.core.runtime.PluginManager
 import com.kingzcheung.xime.rime.RimeConfigHelper
 import com.kingzcheung.xime.model.ModelRuntime
 import com.kingzcheung.xime.rime.RimeEngine
+import com.kingzcheung.xime.settings.DefaultSettingsSeeder
 import com.kingzcheung.xime.settings.KeysConfigHelper
 import com.kingzcheung.xime.ui.keyboard.AppFonts
 import com.kingzcheung.xime.settings.SettingsPreferences
@@ -72,6 +73,10 @@ class XimeApplication : Application(), ImageLoaderFactory {
         })
 
         FileLogger.init(this)
+        // 首启设置种子须早于任何读设置的组件；子进程不写，避免多进程 prefs 竞争
+        if (getProcessName() == packageName) {
+            DefaultSettingsSeeder.seedIfFreshInstall(this)
+        }
         KeyTapLogger.init(this)
         KeyTapLogger.enabled = SettingsPreferences.isKeyTapLogEnabled(this)
         // 邻键误触纠错（librime 插件版）：初始化先验推送器

@@ -3,7 +3,6 @@ package com.kingzcheung.xime.service
 import com.kingzcheung.xime.service.AppLanguageRules.LANG_CHINESE
 import com.kingzcheung.xime.service.AppLanguageRules.LANG_ENGLISH
 import com.kingzcheung.xime.service.AppLanguageRules.LANG_FOLLOW
-import com.kingzcheung.xime.service.AppLanguageRules.LearnedApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * AppLanguageRules：规则 JSON 编解码、已学习应用列表、会话 ascii 决策优先级链
+ * AppLanguageRules：规则 JSON 编解码、会话 ascii 决策优先级链
  * （密码框 > 访问内手动切换 > 按应用规则 > 外部覆盖 > 全局兜底 > 方案默认）。
  */
 class AppLanguageRulesTest {
@@ -127,48 +126,5 @@ class AppLanguageRulesTest {
         assertTrue(AppLanguageRules.withRule(original, wechat, LANG_FOLLOW).isEmpty())
         assertEquals(original, AppLanguageRules.withRule(original, "", LANG_ENGLISH))
         assertEquals(mapOf(wechat to LANG_CHINESE), original)
-    }
-
-    // ── 已学习应用 ──
-
-    @Test
-    fun `记录新应用_追加并按最近使用排序`() {
-        val apps = listOf(LearnedApp("a", 10))
-        val updated = AppLanguageRules.recordLearnedApp(apps, "b", 20)
-        assertEquals(listOf("b", "a"), updated.map { it.pkg })
-        assertEquals(1, apps.size)
-    }
-
-    @Test
-    fun `记录已有应用_更新时间不重复`() {
-        val apps = listOf(LearnedApp("a", 10), LearnedApp("b", 5))
-        val updated = AppLanguageRules.recordLearnedApp(apps, "b", 30)
-        assertEquals(listOf(LearnedApp("b", 30), LearnedApp("a", 10)), updated)
-    }
-
-    @Test
-    fun `超过上限淘汰最久未使用`() {
-        val apps = listOf(LearnedApp("a", 10), LearnedApp("b", 20), LearnedApp("c", 30))
-        val updated = AppLanguageRules.recordLearnedApp(apps, "d", 40, cap = 3)
-        assertEquals(listOf("d", "c", "b"), updated.map { it.pkg })
-    }
-
-    @Test
-    fun `空包名不记录`() {
-        val apps = listOf(LearnedApp("a", 10))
-        assertEquals(apps, AppLanguageRules.recordLearnedApp(apps, null, 20))
-        assertEquals(apps, AppLanguageRules.recordLearnedApp(apps, "", 20))
-    }
-
-    @Test
-    fun `已学习应用JSON往返与容错`() {
-        val apps = listOf(LearnedApp("a", 10), LearnedApp("b", 20))
-        assertEquals(apps, AppLanguageRules.parseLearnedApps(AppLanguageRules.serializeLearnedApps(apps)))
-        assertTrue(AppLanguageRules.parseLearnedApps(null).isEmpty())
-        assertTrue(AppLanguageRules.parseLearnedApps("[broken").isEmpty())
-        assertEquals(
-            listOf(LearnedApp("a", 1)),
-            AppLanguageRules.parseLearnedApps("""[{"pkg":"a","lastUsed":1},{"pkg":""},{"x":1},{"pkg":"a","lastUsed":2}]""")
-        )
     }
 }

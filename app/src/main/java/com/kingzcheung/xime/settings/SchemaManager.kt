@@ -791,8 +791,9 @@ object SchemaManager {
     }
 
     /** 内置方案（保持默认启用顺序）。 */
-    // 排第一：全新安装未选过方案时 pickCurrent 回落到首个启用方案（雾凇拼音）
-    internal val BUILTIN_SCHEMAS = listOf("rime_ice", "wubi86", "wubi86_pinyin", "pinyin_simp", "t9_pinyin", "english")
+    // 内置包只有雾凇拼音；melt_eng / radical_pinyin 是其依赖，随包安装但不默认启用。
+    // 其它方案（五笔、九键等）由用户从方案市场自行安装。
+    internal val BUILTIN_SCHEMAS = listOf("rime_ice")
 
     /**
      * 启用方案列表（真相在 prefs，由 [com.kingzcheung.xime.scheme.SchemeStore] 维护）。

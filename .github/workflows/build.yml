@@ -141,6 +141,10 @@ jobs:
       - name: Build Debug APKs
         run: ./gradlew assembleDebug --no-daemon
 
+      # fork: release 版本（非 DEBUGGABLE，JIT 全开）——修复 debug 包导致的输入卡顿
+      - name: Build Release APKs
+        run: ./gradlew assembleRelease --no-daemon
+
       - name: Build Plugin XIPKs
         run: bash scripts/build-plugins.sh
 
@@ -151,4 +155,12 @@ jobs:
           path: |
             app/build/outputs/apk/debug/*.apk
             build/plugin-release/*.xipk
+          retention-days: 7
+
+      - name: Upload Release APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-apks
+          path: |
+            app/build/outputs/apk/release/*.apk
           retention-days: 7

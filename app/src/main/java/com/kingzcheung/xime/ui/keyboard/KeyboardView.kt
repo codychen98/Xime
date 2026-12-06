@@ -583,6 +583,18 @@ fun KeyboardView(
                             callbacks.onCandidateSelect(index)
                         }
                     },
+                    // fcitx5 对齐：剪贴板建议条长按 = 编辑该条目（短按 = 上屏不变）
+                    onCandidateLongPress = { index ->
+                        if (candidateState.value.isShowingRecentClipboard) {
+                            val item = state.recentClipboardItems.getOrNull(index)
+                            if (item != null && !item.isImage) {
+                                com.kingzcheung.xime.ui.clipboard.ClipboardEditActivity.launch(
+                                    toolbarContext,
+                                    item.id
+                                )
+                            }
+                        }
+                    },
                     onCandidateLongPress = { index ->
                         val railEntry = if (expandedDataMode) railExpanded.getOrNull(index) else null
                         val word = railEntry?.second?.text

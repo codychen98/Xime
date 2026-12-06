@@ -412,6 +412,60 @@ color_schemes:
     candidate_text_color: 0x6789BF
     candidate_text_color_dark: 0xE4C656
 
+  # ── 搜狗风格（默认布局 / 默认布局（蓝））：浅灰底 + 纯白键 + 灰功能键，强调色橙 / 蓝 ──
+  sogou:
+    name: "搜狗主题"
+    primary_color: 0xFB6D12
+    keyboard_background:
+      type: solid
+      color: 0xF2F3F7
+      color_dark: 0x1C1C1E
+    keyboard_bg_color: 0xF2F3F7
+    key_bg_color: 0xFFFFFF
+    key_bg_color_dark: 0x363638
+    special_key_bg_color: 0xCACBD6
+    special_key_bg_color_dark: 0x262628
+    candidate_bar_bg_color: 0xF2F3F7
+    candidate_bar_background:
+      type: solid
+      color: 0xF2F3F7
+      color_dark: 0x1C1C1E
+    key_text_color: 0x000000
+    key_text_color_dark: 0xF2F2F2
+    candidate_text_color: 0x1A1A1A
+    candidate_text_color_dark: 0xE8E8E8
+    # 选中候选：橙 10% 透明底 + 橙字
+    candidate_selected_bg_color: 0x1AFB6D12
+    candidate_selected_bg_color_dark: 0x1AFB6D12
+    candidate_selected_text_color: 0xE85D06
+    candidate_selected_text_color_dark: 0xFF9550
+
+  sogou_blue:
+    name: "搜狗主题（蓝）"
+    primary_color: 0x007AFD
+    keyboard_background:
+      type: solid
+      color: 0xF2F3F7
+      color_dark: 0x1C1C1E
+    keyboard_bg_color: 0xF2F3F7
+    key_bg_color: 0xFFFFFF
+    key_bg_color_dark: 0x363638
+    special_key_bg_color: 0xCACBD6
+    special_key_bg_color_dark: 0x262628
+    candidate_bar_bg_color: 0xF2F3F7
+    candidate_bar_background:
+      type: solid
+      color: 0xF2F3F7
+      color_dark: 0x1C1C1E
+    key_text_color: 0x000000
+    key_text_color_dark: 0xF2F2F2
+    candidate_text_color: 0x1A1A1A
+    candidate_text_color_dark: 0xE8E8E8
+    candidate_selected_bg_color: 0x1A007AFD
+    candidate_selected_bg_color_dark: 0x1A007AFD
+    candidate_selected_text_color: 0x0069DB
+    candidate_selected_text_color_dark: 0x6FB6FF
+
 # ── 26 键全键盘手势配置 ──
 # 每个按键可定义以下手势：
 #   tap:         点按
@@ -535,16 +589,17 @@ keyboard:
   #                配 72 时保持 38%，不会被顶亮
   # rim:           键帽高光边强度（0-1，默认 0 = 不画）；玻璃键帽靠它立起质感
   #                光走上下两条边（顶边亮、底边是余光），左右两条边留空
+  # 默认值为搜狗风格：圆角 4、横缝 ≈10px / 纵缝 ≈17px；九键/数字/符号面板键更高，行间缝更小
   key:
-    corner_radius: 8
+    corner_radius: 4
     alpha: 100
     rim: 0
-    spacing_x: 2
-    spacing_y: 4.25
-    t9: { spacing_x: 2, spacing_y: 2 }
-    number: { spacing_x: 2, spacing_y: 2 }
+    spacing_x: 3.5
+    spacing_y: 5.5
+    t9: { spacing_x: 3.5, spacing_y: 4 }
+    number: { spacing_x: 3.5, spacing_y: 4 }
     stroke: { spacing_x: 2, spacing_y: 2 }
-    symbol: { spacing_x: 2, spacing_y: 4 }
+    symbol: { spacing_x: 3.5, spacing_y: 4 }
     # 平板设备档：面板与平板 26 键同档——键面内衬 4/6dp（相邻键面横 8dp / 竖 12dp），
     # 配合键盘区两侧 16dp 外围留白，键面距屏幕边同为 20dp（手机不受影响）。
     # 圆角：这里没写覆盖时按设备档——平板所有键盘（26 键 / 数字 · 常用符号面板 / 九键 / 笔画 /
@@ -561,9 +616,11 @@ keyboard:
   #                     玻璃态（下面 key.alpha / alpha_dark 小于 100）下一律不画：
   #                     投影是与键面同尺寸的实心块，会从半透明键帽里透出来，显灰、下沿发脏
   # elevation:          阴影高度（dp，默认 0.5）
+  # shape_radius 要和 key.corner_radius 一致（渲染时取两者较大值，否则阴影会从键角露出来）
   shadow:
     enabled: true
     elevation: 0.5
+    shape_radius: 4
 
   # ── 字体配置（可选，配置为空时使用系统默认字体）──
   # 字体路径查找规则：
@@ -639,18 +696,36 @@ keyboard:
       delete: { width: 1.5, tap: { action: delete }, long_press: { values: [ { action: delete, label: "删除" } ] }, swipe_up: { action: clear_all, label: "上滑清空" }, swipe_down: { action: undo_clear, label: "下滑撤回" }, swipe_left: { action: command, value: clear_composition }, swipe_right: { action: command, value: clear_composition } }
       # ── 第四行功能键（fcitx5 宽度：?123/回车 0.15、逗号/中英/句号 0.1、空格占满余宽）──
       # ?123：单击切面板，长按弹出「数字 / 常用符号」（命令值走键盘按键路由）
-      mode_change: { width: 1.5, tap: { action: command, value: mode_change, bubble: false }, long_press: { display: bubble, values: [ { label: number, action: command, value: mode_change_number }, { label: common_symbol, action: command, value: mode_change_common_symbol } ] } }
+      mode_change: { width: 1.5, tap: { action: command, value: mode_change, bubble: false }, long_press: { display: bubble, values: [ { label: "数字", action: command, value: mode_change_number }, { label: "常用符号", action: command, value: mode_change_common_symbol } ] } }
       # 逗号键，label 为中文显示，value 为英文显示+提交值（rime ascii_punct 转全角）
       comma: { width: 1, tap: { label: "，", value: "," }, long_press: { display: "bubble", values: [{ action: commit, value: "," }, { action: commit, value: "." }] } }
       # 中/英切换键，label 为按键显示文字
       earth: { width: 1, tap: { label: "@language", action: "toggle_ascii" }, long_press: { display: "bubble", values: [ { label: "选择输入法", action: "command", value: "show_ime_picker" } ] } }
-      # 空格键：单击上屏空格；长按进入语音输入（含麦克风权限校验）
+      # 空格键：单击上屏空格；长按气泡滑选 中/英、语音、选择输入法
       # 长按若想改为「重复空格」：long_press: { values: [ { action: repeat_space, value: 5 } ] }
-      space: { width: 4, tap: { action: space }, long_press: { label: "语音", action: voice, bubble: false } }
+      space:
+        width: 4
+        tap: { action: space }
+        long_press:
+          display: bubble
+          values:
+            - { label: "中/英", action: toggle_ascii }
+            - { label: "语音", action: voice }
+            - { label: "选择输入法", action: command, value: show_ime_picker }
       # 句号键（fcitx5 SymbolKey：独立于逗号，宽度 0.1）：中文显示句号，提交半角由 rime 转换
-      period: { width: 1, tap: { label: "。", value: "." }, long_press: { display: "bubble", values: [{ action: commit, value: "." }, { action: commit, value: "…" }] } }
-      # 回车键
-      enter: { width: 1.5, tap: { action: enter, bubble: false } }
+      # 长按气泡滑选 。，？！
+      period:
+        width: 1
+        tap: { label: "。", value: "." }
+        long_press:
+          display: bubble
+          values:
+            - { action: commit, value: "。" }
+            - { action: commit, value: "，" }
+            - { action: commit, value: "？" }
+            - { action: commit, value: "！" }
+      # 回车/发送：强调色随主题
+      enter: { width: 1.5, background: accent }
   # 英文键盘布局（fcitx5 经典：与中文键盘同款行列与下滑符号，字母跟随 shift 大小写）
   qwerty_en:
     # ── 按键布局模式 ──
@@ -707,18 +782,36 @@ keyboard:
       # delete：单击删除、长按重复删、上滑清空、下滑撤回、左右滑清空输入
       delete: { width: 1.5, tap: { action: delete }, long_press: { values: [ { action: delete, label: "删除" } ] }, swipe_up: { action: clear_all, label: "上滑清空" }, swipe_down: { action: undo_clear, label: "下滑撤回" }, swipe_left: { action: command, value: clear_composition }, swipe_right: { action: command, value: clear_composition } }
       # ?123：单击切面板，长按弹出「数字 / 常用符号」
-      mode_change: { width: 1.5, tap: { action: command, value: mode_change, bubble: false }, long_press: { display: bubble, values: [ { label: number, action: command, value: mode_change_number }, { label: common_symbol, action: command, value: mode_change_common_symbol } ] } }
+      mode_change: { width: 1.5, tap: { action: command, value: mode_change, bubble: false }, long_press: { display: bubble, values: [ { label: "数字", action: command, value: mode_change_number }, { label: "常用符号", action: command, value: mode_change_common_symbol } ] } }
       # 逗号键（fcitx5 CommaKey：提交半角逗号）
       comma: { width: 1, tap: { label: ",", value: "," }, long_press: { display: "bubble", values: [{ action: commit, value: "," }, { action: commit, value: "." }] } }
       # 中/英切换键，label 为按键显示文字
-      earth: { width: 1, tap: { label: "@language", action: "toggle_ascii", bubble: false }, long_press: { display: "bubble", values: [ { label: "选择输入法", action: "command", value: "show_ime_picker" } ] } }
-      # 空格键：单击上屏空格；长按进入语音输入（含麦克风权限校验）
+      earth: { width: 1, tap: { label: "@language", action: "toggle_ascii" }, long_press: { display: "bubble", values: [ { label: "选择输入法", action: "command", value: "show_ime_picker" } ] } }
+      # 空格键：单击上屏空格；长按气泡滑选 中/英、语音、选择输入法
       # 长按若想改为「重复空格」：long_press: { values: [ { action: repeat_space, value: 5 } ] }
-      space: { width: 4, tap: { action: space }, long_press: { label: "语音", action: voice, bubble: false } }
+      space:
+        width: 4
+        tap: { action: space }
+        long_press:
+          display: bubble
+          values:
+            - { label: "中/英", action: toggle_ascii }
+            - { label: "语音", action: voice }
+            - { label: "选择输入法", action: command, value: show_ime_picker }
       # 句号键（fcitx5 SymbolKey：独立于逗号，宽度 0.1）
-      period: { width: 1, tap: { label: ".", value: "." }, long_press: { display: "bubble", values: [{ action: commit, value: "." }, { action: commit, value: "…" }] } }
-      # 回车键
-      enter: { width: 1.5, tap: { action: enter } }
+      # 长按气泡滑选 . , ? !
+      period:
+        width: 1
+        tap: { label: ".", value: "." }
+        long_press:
+          display: bubble
+          values:
+            - { action: commit, value: "." }
+            - { action: commit, value: "," }
+            - { action: commit, value: "?" }
+            - { action: commit, value: "!" }
+      # 回车/发送：强调色随主题
+      enter: { width: 1.5, background: accent }
 
   # ── 平板/大屏键盘布局（设备档变体）──
   # 平板（smallestWidth ≥ 600dp，不随横竖屏变化）上自动整段替换同名基础段
@@ -1046,7 +1139,8 @@ keyboard:
         - ["4", "5", "6"]
         - ["7", "8", "9"]
         - [number, space, earth]
-      right: [delete, clear, enter]
+      # 右栏：退格 / 重输 / 0 / 换行（zero 为下方 keys 里的自定义键）
+      right: [delete, clear, zero, enter]
     # ── 左侧快捷符号栏（空闲态显示；列表长度不限，超过 4 个时可上下滑动）──
     # 用户在 xime.custom.yaml 的同路径覆盖整个列表，未配置时使用内置默认值
     side_symbols:
@@ -1054,7 +1148,6 @@ keyboard:
       - "。"
       - "？"
       - "！"
-      - "%"
     # ── 数字键手势（可自定义：在 xime.custom.yaml 的 keyboard.t9.keys 同路径覆盖）──
     # 键 id 为数字字符串 "1"~"9"（也可为 layout 中出现的自定义键 id）。
     # 内置默认：上滑直接输入键面数字（无需切数字键盘）；下滑/左滑/右滑内置不绑定动作，
@@ -1084,9 +1177,15 @@ keyboard:
       "7": { tap: { label: "PQRS" }, long_press: { display: "bubble", values: [{ action: commit, value: "P" }, { action: commit, value: "Q" }, { action: commit, value: "R" }, { action: commit, value: "S" }] }, swipe_up: { action: commit, value: "7", display: "key", bubble: false } }
       "8": { tap: { label: "TUV" }, long_press: { display: "bubble", values: [{ action: commit, value: "T" }, { action: commit, value: "U" }, { action: commit, value: "V" }] }, swipe_up: { action: commit, value: "8", display: "key", bubble: false } }
       "9": { tap: { label: "WXYZ" }, long_press: { display: "bubble", values: [{ action: commit, value: "W" }, { action: commit, value: "X" }, { action: commit, value: "Y" }, { action: commit, value: "Z" }] }, swipe_up: { action: commit, value: "9", display: "key", bubble: false } }
-      # 空格上滑直接输入 0（不经九键组合，与数字键上滑同路径）；
-      # 功能键也可按此方式配置手势（space/earth/delete/clear/enter 等）
-      space: { swipe_up: { action: commit, value: "0", display: "key", bubble: false } }
+      # 功能键也可在此配置手势与宽度（space/earth/delete/clear/enter 等）；
+      # 底行比例：123 / 中英 比字母键窄一点，空格更宽
+      number: { width: 0.88 }
+      space: { width: 1.72 }
+      earth: { width: 0.88 }
+      # 右栏四键等高（内置 enter 权重是 2）
+      enter: { width: 1.0 }
+      # 九键没有内置的 0 键，用自定义键直接上屏 0
+      zero: { tap: { label: "0", action: commit, value: "0" } }
 
   # 笔画键盘配置
   # 注意：本键盘不支持 button_layout（按键布局模式），固定 standard 键面布局；
@@ -1140,20 +1239,31 @@ keyboard:
   # 宽度与键面文字（enter / delete 支持配动作）。
   # 返回键（back）默认显示图标；进入位置记忆由渲染层交换 left 末键与 rows 末行首键实现。
   # 键间距沿用 keyboard.key.number；平板设备档变体：写 number_tablet 段即可整段替换（同 qwerty_tablet）。
+  # 默认为搜狗排布：左键柱 % / - +，下面「符」；1-9 + 返回 0 空格；右栏 退格 . @ 换行
   number:
     type: columns
     layout:
       left:
-        - ["+", "-", "*", "/"]
-        - back
+        - ["%", "/", "-", "+"]
+        - open_symbols
       rows:
-        - [1, 2, 3]
-        - [4, 5, 6]
-        - [7, 8, 9]
-        - [open_symbols, 0, "."]
-      right: [delete, space_bar, emoji, enter]
+        - ["1", "2", "3"]
+        - ["4", "5", "6"]
+        - ["7", "8", "9"]
+        - [back, "0", space_key]
+      right: [delete, ".", "@", enter]
     keys:
-      enter: { tap: { action: send_rime, value: enter, label: "确定" } }
+      # 返回键配置 label 后显示文字（不配是返回图标）
+      back: { tap: { label: "返回" } }
+      open_symbols: { tap: { label: "符" } }
+      enter: { tap: { action: send_rime, value: enter, label: "换行" }, background: accent }
+      # 左键柱与右栏 . @ 用功能键底色（special_key_bg_color）
+      "%": { background: special }
+      "/": { background: special }
+      "-": { background: special }
+      "+": { background: special }
+      ".": { background: special }
+      "@": { background: special }
 
   # ── 常用符号键盘（rows 行布局；中英共用一套，不再分中/英两段、没有 En 键）──
   # 符号默认用**中文形态**（＃＄…、＊“”！？）；`@`、`,`、`.` 保留半角 ASCII
@@ -1161,21 +1271,23 @@ keyboard:
   # 符号键是值键（点按直接上屏）；功能键 back / number(切数字面板) /
   # open_symbols / space_key(空格) / delete / enter 行为内置，keys.<id> 只用来覆盖宽度与键面文字。
   # 键间距沿用 keyboard.key.symbol（面板旧名，与段名不同，保持老配置兼容）。
+  # 默认为搜狗排布：1-0 / - / : ~ ( ) … @ “ ” / 符 。 ， 、 ? ! . 退格 / 返回 表情 123 空格 换行
   common_symbols:
     type: full
     layout:
       rows:
-        - [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
-        - ["@", "＃", "＄", "＆", "＿", "－", "＋", "（", "）", "／"]
-        # 引号成对：左双引号 + 右双引号（旧配置误用了 左双 + 右单）
-        - [open_symbols, "＊", "“", "”", "！", "？", ",", ".", delete]
-        - [back, number, space_key, enter]
+        - ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
+        - ["-", "/", ":", "~", "(", ")", "…", "@", "“", "”"]
+        - [open_symbols, "。", "，", "、", "?", "!", ".", delete]
+        - [back, emoji, number, space_key, enter]
     keys:
-      open_symbols: { width: 1.3 }
+      open_symbols: { width: 1.2, tap: { label: "符" } }
       delete: { width: 1.2 }
-      back: { tap: { label: "返回" }, width: 1.2 }
-      space_key: { width: 2.5 }
-      enter: { width: 1.2, tap: { action: send_rime, value: enter, label: "确定" } }
+      back: { width: 1.45, tap: { label: "返回" } }
+      emoji: { width: 0.91 }
+      number: { width: 0.91 }
+      space_key: { width: 4.55 }
+      enter: { width: 2.18, tap: { action: send_rime, value: enter, label: "换行" }, background: accent }
 
   # ── 平板/大屏面板布局（设备档变体：平板上自动整段替换同名基础段，手机不受影响）──
   #

@@ -168,8 +168,11 @@ class KeyboardT9ConfigTest {
         val layout = KeysConfigHelper.parseKeyboardT9YamlPartial(text)?.layout
         assertEquals(KeyboardT9LayoutConfig.DEFAULT_T9_LEFT, layout?.left)
         assertEquals(KeyboardT9LayoutConfig.DEFAULT_T9_ROWS, layout?.rows)
-        assertEquals(KeyboardT9LayoutConfig.DEFAULT_T9_RIGHT, layout?.right)
+        // 内置右栏为搜狗排布：在代码默认 退格/重输/换行 中插入自定义 0 键
+        assertEquals(listOf("delete", "clear", "zero", "enter"), layout?.right)
         val bindings = KeysConfigHelper.parseKeyboardYamlSection(text, "t9")!!
+        assertEquals("0", bindings["zero"]?.tap?.value)
+        assertEquals(1.72f, bindings["space"]?.width)
         assertEquals("分词", bindings["1"]?.tap?.label)
         assertEquals("ABC", bindings["2"]?.tap?.label)
         assertEquals(

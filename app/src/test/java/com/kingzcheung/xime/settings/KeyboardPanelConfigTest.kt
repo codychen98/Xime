@@ -51,19 +51,19 @@ class KeyboardPanelConfigTest {
         val layout = KeysConfigHelper.parsePanelLayoutYamlText(assetXimeYaml(), "number")
         assertNotNull("xime.yaml 缺少 number 段 layout", layout)
         assertTrue("有 left/right 时应判定为 columns 模式", layout!!.columns)
-        // 左列：运算符键柱（四键一柱）+ 返回键
-        assertEquals(listOf(listOf("+", "-", "*", "/"), listOf("back")), layout.left)
-        // 中列：3×3 数字区 + 符号/0/小数点行
+        // 左列（搜狗排布）：% / - + 键柱（四键一柱）+ 符号键
+        assertEquals(listOf(listOf("%", "/", "-", "+"), listOf("open_symbols")), layout.left)
+        // 中列：3×3 数字区 + 返回/0/空格行
         assertEquals(
             listOf(
                 listOf("1", "2", "3"),
                 listOf("4", "5", "6"),
                 listOf("7", "8", "9"),
-                listOf("open_symbols", "0", "."),
+                listOf("back", "0", "space_key"),
             ),
             layout.rows,
         )
-        assertEquals(listOf(listOf("delete"), listOf("space_bar"), listOf("emoji"), listOf("enter")), layout.right)
+        assertEquals(listOf(listOf("delete"), listOf("."), listOf("@"), listOf("enter")), layout.right)
     }
 
     @Test
@@ -75,24 +75,14 @@ class KeyboardPanelConfigTest {
         assertEquals(
             listOf(
                 listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
-                listOf("@", "＃", "＄", "＆", "＿", "－", "＋", "（", "）", "／"),
-                listOf("open_symbols", "＊", "“", "”", "！", "？", ",", ".", "delete"),
-                listOf("back", "number", "space_key", "enter"),
+                listOf("-", "/", ":", "~", "(", ")", "…", "@", "“", "”"),
+                listOf("open_symbols", "。", "，", "、", "?", "!", ".", "delete"),
+                listOf("back", "emoji", "number", "space_key", "enter"),
             ),
             symbols.rows,
         )
-        // 符号默认中文形态（全角）；@、, 与 . 保留半角 ASCII（@ 需半角才能触发聊天工具提醒）
-        assertTrue(
-            "除 @ 外的符号键应为全角中文形态",
-            symbols.rows[1].filter { it != "@" }.all { it.length == 1 && it[0].code > 0x7E },
-        )
+        // 搜狗排布：@ 保留半角（才能触发聊天工具的 @ 提醒）
         assertTrue("@ 应为半角", "@" in symbols.rows[1])
-        assertTrue(", 与 . 应保留半角", "," in symbols.rows[2] && "." in symbols.rows[2])
-        assertQuotePair(symbols.rows.flatten(), "平板常用符号段")
-        assertTrue(
-            "不应再出现中文逗号/句号（改用半角 , 与 .）",
-            symbols.rows.flatten().none { it == "，" || it == "。" },
-        )
         assertQuotePair(symbols.rows.flatten(), "手机常用符号段")
         // 不再有中/英两段，也没有 En（ascii_toggle）键
         assertNull("符号面板不应再有 _en 段", KeysConfigHelper.parsePanelLayoutYamlText(text, "common_symbols_en"))
@@ -133,19 +123,21 @@ class KeyboardPanelConfigTest {
         val text = assetXimeYaml()
         val symbols = KeysConfigHelper.parseKeyboardYamlSection(text, "common_symbols")
         assertNotNull(symbols)
-        assertEquals(1.2f, symbols!!["back"]?.width)
+        assertEquals(1.45f, symbols!!["back"]?.width)
         assertEquals("返回", symbols["back"]?.tap?.label)
         assertEquals(1.2f, symbols["delete"]?.width)
-        assertEquals(1.3f, symbols["open_symbols"]?.width)
-        assertEquals(2.5f, symbols["space_key"]?.width)
-        assertEquals(1.2f, symbols["enter"]?.width)
+        assertEquals(1.2f, symbols["open_symbols"]?.width)
+        assertEquals("符", symbols["open_symbols"]?.tap?.label)
+        assertEquals(4.55f, symbols["space_key"]?.width)
+        assertEquals(2.18f, symbols["enter"]?.width)
+        assertEquals(GestureAction.SEND_RIME, symbols["enter"]?.tap?.action)
 
         val number = KeysConfigHelper.parseKeyboardYamlSection(text, "number")
         assertNotNull(number)
         // 数字面板回车走引擎（与主键盘同语义），不是直接上屏
         assertEquals(GestureAction.SEND_RIME, number!!["enter"]?.tap?.action)
         assertEquals("enter", number["enter"]?.tap?.value)
-        assertEquals("确定", number["enter"]?.tap?.label)
+        assertEquals("换行", number["enter"]?.tap?.label)
     }
 
     @Test
@@ -307,10 +299,10 @@ class KeyboardPanelConfigTest {
         // 九键 / 笔画同样合并到设备档（平板键面内衬 4/6dp），与 26 键、面板同一档
         assertEquals(4f to 6f, tablet.spacingFor("t9"))
         assertEquals(4f to 6f, tablet.spacingFor("stroke"))
-        // 手机档：仍是各面板原有间距
-        assertEquals(2f to 2f, keyConfig.spacingFor("number"))
-        assertEquals(2f to 4f, keyConfig.spacingFor("symbol"))
-        assertEquals(2f to 2f, keyConfig.spacingFor("t9"))
+        // 手机档：搜狗风格面板间距（笔画保持原间距）
+        assertEquals(3.5f to 4f, keyConfig.spacingFor("number"))
+        assertEquals(3.5f to 4f, keyConfig.spacingFor("symbol"))
+        assertEquals(3.5f to 4f, keyConfig.spacingFor("t9"))
         assertEquals(2f to 2f, keyConfig.spacingFor("stroke"))
     }
 

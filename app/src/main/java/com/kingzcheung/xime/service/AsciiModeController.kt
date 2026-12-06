@@ -54,6 +54,13 @@ internal class AsciiModeController(private val service: XimeInputMethodService) 
         visitManualAscii = null
     }
 
+    /**
+     * restartInput（restarting=true）时密码属性是否变化。浏览器（GeckoView/WebView）的网页
+     * 输入框共用同一个 View，切换输入框只走 restartInput，需据此重新套用决策。
+     */
+    internal fun passwordChanged(attribute: EditorInfo?): Boolean =
+        EditorInfoClassifier.isPasswordEditor(attribute) != currentPassword
+
     /** 外部自动化（广播）写入粘性覆盖：接管本次访问，清除访问内手动切换 */
     internal fun onExternalOverride() {
         visitManualAscii = null

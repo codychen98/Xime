@@ -2590,6 +2590,16 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                     "restricted=$editorRestricted, forceNumberPanel=$forceNumberPanel"
             )
             keyboardViewModel.resetKeyboard(startAscii, schemaId, forceNumberPanel)
+        } else if (RimeEngine.isInitialized() && asciiModeController.passwordChanged(attribute)) {
+            // 网页内文本框 <-> 密码框切换只触发 restartInput：不重置布局，仅重新套用 ascii 决策
+            val startAscii = asciiModeController.applyStartDecision(attribute)
+            FileLogger.i(TAG, "onStartInput: restarting with password change, startAscii=$startAscii")
+            uiState.value = uiState.value.copy(isAsciiMode = startAscii)
+            keyboardViewModel.dispatch(
+                com.kingzcheung.xime.ui.keyboard.KeyboardDispatchAction.AsciiModeChanged(
+                    startAscii, rimeEngine.getCurrentSchema()
+                )
+            )
         } else {
             val rimeAscii = if (RimeEngine.isInitialized()) rimeEngine.isAsciiMode() else "n/a"
             FileLogger.i(TAG, "onStartInput: skip keyboard reset, restarting=$restarting, rimeAscii=$rimeAscii, ui=${uiState.value.isAsciiMode}")

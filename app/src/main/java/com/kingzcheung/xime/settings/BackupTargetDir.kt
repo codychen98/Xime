@@ -29,6 +29,21 @@ object BackupTargetDir {
         return (listOf(ROOT) + rest).joinToString("/")
     }
 
+    /**
+     * 广播 extra `name` 指定的固定文件名：去首尾空白，不以 `.zip` 结尾（不区分大小写）时补上。
+     * 空白、含 `/` 或 `\`、`.`/`..`、以 `.` 开头、非法字符、超过 [MAX_FILE_NAME] 返回 null。
+     */
+    fun normalizeFileName(input: String): String? {
+        val name = input.trim()
+        if (name.isEmpty() || name.startsWith(".") || name.contains('/') || illegalChars.containsMatchIn(name)) {
+            return null
+        }
+        val withExt = if (name.endsWith(".zip", ignoreCase = true)) name else "$name.zip"
+        return withExt.takeIf { it.length <= MAX_FILE_NAME }
+    }
+
+    const val MAX_FILE_NAME = 120
+
     /** 给用户看的完整路径。 */
     fun displayPath(relativePath: String): String = "/storage/emulated/0/$relativePath"
 }

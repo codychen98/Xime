@@ -64,4 +64,22 @@ class KeyFaceTextTest {
             KeysConfigHelper.asciiKeyFaceText("qw", "q", isShifted = false)
         )
     }
+
+    @Test
+    fun `letter_case upper 时非 shift 也显示大写 自定义 label 不受影响`() {
+        assertEquals("Q", KeysConfigHelper.asciiKeyFaceText("q", "q", isShifted = false, letterCaseUpper = true))
+        assertEquals("Q", KeysConfigHelper.asciiKeyFaceText(null, "q", isShifted = false, letterCaseUpper = true))
+        assertEquals("qw", KeysConfigHelper.asciiKeyFaceText("qw", "q", isShifted = false, letterCaseUpper = true))
+    }
+
+    @Test
+    fun `letter_case 解析 默认 auto 且 custom 覆盖 default`() {
+        val upper = "keyboard:\n  qwerty:\n    letter_case: upper\n  qwerty_en:\n    letter_case: upper\n"
+        val auto = "keyboard:\n  qwerty_en:\n    letter_case: auto\n"
+        val none = "keyboard:\n  qwerty:\n    button_layout: standard\n"
+        assertEquals(Pair(false, false), KeysConfigHelper.parseLetterCaseTexts(none, null))
+        assertEquals(Pair(true, true), KeysConfigHelper.parseLetterCaseTexts(upper, null))
+        assertEquals(Pair(true, false), KeysConfigHelper.parseLetterCaseTexts(upper, auto))
+        assertEquals(null, KeysConfigHelper.parseLetterCaseYamlText("keyboard:\n  qwerty:\n    letter_case: shout\n", "qwerty"))
+    }
 }

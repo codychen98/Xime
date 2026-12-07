@@ -934,6 +934,12 @@ object KeysConfigHelper {
     
     // 按键布局模式缓存（中文 qwerty / 英文 qwerty_en）
     private var _buttonLayoutZh: ButtonLayout = ButtonLayout.STANDARD
+    private var _letterCaseUpperZh = false
+    private var _letterCaseUpperEn = false
+
+    /** `keyboard.<段>.letter_case: upper` 时字母键面恒显示大写（上屏仍跟随 shift）。 */
+    fun isLetterCaseUpper(isAsciiMode: Boolean): Boolean =
+        if (isAsciiMode) _letterCaseUpperEn else _letterCaseUpperZh
     private var _buttonLayoutEn: ButtonLayout = ButtonLayout.STANDARD
     // 合并键段级按键布局缓存：section（qwerty_14/17/18 及 custom 新增）→ 配置值（未配置的段不入表）
     private var _buttonLayoutBySection: Map<String, ButtonLayout> = emptyMap()
@@ -1222,6 +1228,9 @@ object KeysConfigHelper {
             val parsedLayouts = parseButtonLayoutFromAssets(context)
             _buttonLayoutZh = parsedLayouts.first
             _buttonLayoutEn = parsedLayouts.second
+            val letterCases = parseLetterCaseFromAssets(context)
+            _letterCaseUpperZh = letterCases.first
+            _letterCaseUpperEn = letterCases.second
             // 键盘行布局
             val parsedRows = parseKeyboardLayoutFromAssets(context)
             _zhLayoutBase = parsedRows.zhLayout
@@ -1883,6 +1892,44 @@ object KeysConfigHelper {
         val customText = readUserDataText(context, XIME_CUSTOM_CONFIG_FILE)
             ?: readAssetText(context, XIME_CUSTOM_CONFIG_FILE)
         return parseButtonLayoutTexts(defaultText, customText, isTabletDevice(context))
+    }
+
+    private fun parseLetterCaseFromAssets(context: Context): Pair<Boolean, Boolean> {
+        val defaultText = readAssetText(context, XIME_CONFIG_FILE) ?: return Pair(false, false)
+        val customText = readUserDataText(context, XIME_CUSTOM_CONFIG_FILE)
+            ?: readAssetText(context, XIME_CUSTOM_CONFIG_FILE)
+        return parseLetterCaseTexts(defaultText, customText, isTabletDevice(context))
+    }
+
+    /** 中英文各自解析 letter_case（custom 覆盖 default），未配置或非法值为 auto（false）。 */
+    internal fun parseLetterCaseTexts(
+        defaultText: String,
+        customText: String?,
+        isTablet: Boolean = false,
+    ): Pair<Boolean, Boolean> {
+        val zhSection = resolveQwertySection("qwerty", defaultText, customText, isTablet)
+        val enSection = resolveQwertySection("qwerty_en", defaultText, customText, isTablet)
+        fun upper(section: String): Boolean =
+            customText?.let { parseLetterCaseYamlText(it, section) }
+                ?: parseLetterCaseYamlText(defaultText, section)
+                ?: false
+        return Pair(upper(zhSection), upper(enSection))
+    }
+
+    /** `letter_case: upper` → true，`auto` → false，未配置/非法值 → null。 */
+    internal fun parseLetterCaseYamlText(yamlText: String, section: String): Boolean? {
+        return try {
+            val root = cachedYamlNode(yamlText) as? YamlMap ?: return null
+            val sectionNode = root.opt<YamlMap>("keyboard")?.opt<YamlMap>(section) ?: return null
+            when (sectionNode.opt<YamlScalar>("letter_case")?.content) {
+                "upper" -> true
+                "auto" -> false
+                else -> null
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to parse letter_case config", e)
+            null
+        }
     }
 
     /** 纯文本合并解析按键布局：custom 覆盖 default（单标量叶级，非法值视为未配置），中英文独立，缺省回退 STANDARD。 */
@@ -2682,11 +2729,12 @@ object KeysConfigHelper {
         tapLabel: String?,
         rawCommitValue: String,
         isShifted: Boolean,
+        letterCaseUpper: Boolean = false,
     ): String {
         if (!tapLabel.isNullOrEmpty() && !tapLabel.equals(rawCommitValue, ignoreCase = true)) {
             return tapLabel
         }
-        return if (isShifted) rawCommitValue.uppercase() else rawCommitValue
+        return if (isShifted || letterCaseUpper) rawCommitValue.uppercase() else rawCommitValue
     }
 
     fun getKeyCommitValue(key: String, isAsciiMode: Boolean = false): String {

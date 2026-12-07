@@ -1824,6 +1824,7 @@ fun KeyboardRowWithConfig(
                     tapLabel = KeysConfigHelper.getKeyTapLabel(key, isAsciiMode),
                     rawCommitValue = rawCommitValue,
                     isShifted = isShifted,
+                    letterCaseUpper = KeysConfigHelper.isLetterCaseUpper(isAsciiMode),
                 )
             } else {
                 KeysConfigHelper.getKeyDisplayLabel(key, isAsciiMode)

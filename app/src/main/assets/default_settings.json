@@ -17,7 +17,7 @@
   },
   "toolbar_buttons": {
     "t": "s",
-    "v": "clipboard,emoji,undo,redo,com.kingzcheung.xime.plugin.clipboard_edit:open"
+    "v": "clipboard,emoji,undo,redo"
   },
   "fuzzy_pinyin_rules": {
     "t": "ss",

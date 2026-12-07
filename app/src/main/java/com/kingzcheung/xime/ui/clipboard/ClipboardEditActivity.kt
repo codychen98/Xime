@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
  * - 保存后条目时间戳更新（排到剪贴板列表最前）；
  * - onStop 直接结束（fcitx5 同款），onNewIntent 支持连开。
  *
- * 入口：剪贴板面板长按菜单「编辑」；工具栏「编辑剪贴板」按钮（编辑最近一条文本条目）。
+ * 入口：剪贴板面板长按菜单「编辑」。
  */
 class ClipboardEditActivity : Activity() {
 

@@ -123,22 +123,30 @@ object SettingsPreferences {
     }
 
     /**
-     * 一次性迁移：把「编辑剪贴板」按钮插到剪贴板按钮右侧（v3.7 引入原生编辑入口）。
+     * 一次性迁移：从工具栏列表剥离「编辑剪贴板」内置 id 与旧插件 open id。
      *
-     * 仅当剪贴板按钮在列且编辑按钮缺失时插入；从未显示剪贴板按钮的用户不强制添加。
-     * 已执行则记录标记，永不重复。
+     * 编辑入口改由剪贴板面板长按「编辑」承担；新 key 名避免旧 insert 迁移标记跳过本清理。
      */
-    private const val KEY_TOOLBAR_MIGRATION_CLIPBOARD_EDIT = "toolbar_migration_clipboard_edit_v1"
+    private const val KEY_TOOLBAR_MIGRATION_STRIP_CLIPBOARD_EDIT = "toolbar_migration_strip_clipboard_edit_v1"
+    internal const val TOOLBAR_CLIPBOARD_EDIT_BUILTIN_ID = "clipboard_edit"
+    internal const val TOOLBAR_CLIPBOARD_EDIT_PLUGIN_ID =
+        "com.kingzcheung.xime.plugin.clipboard_edit:open"
 
-    fun migrateToolbarClipboardEdit(context: Context) {
+    /** 从工具栏 id 列表去掉 clipboard_edit 内置与旧插件 open（纯函数，供迁移与单测共用）。 */
+    fun stripClipboardEditToolbarIds(buttons: List<String>): List<String> =
+        buttons.filter {
+            it != TOOLBAR_CLIPBOARD_EDIT_BUILTIN_ID && it != TOOLBAR_CLIPBOARD_EDIT_PLUGIN_ID
+        }
+
+    fun migrateToolbarStripClipboardEdit(context: Context) {
         val prefs = getPrefs(context)
-        if (prefs.getBoolean(KEY_TOOLBAR_MIGRATION_CLIPBOARD_EDIT, false)) return
-        prefs.edit().putBoolean(KEY_TOOLBAR_MIGRATION_CLIPBOARD_EDIT, true).apply()
+        if (prefs.getBoolean(KEY_TOOLBAR_MIGRATION_STRIP_CLIPBOARD_EDIT, false)) return
+        prefs.edit().putBoolean(KEY_TOOLBAR_MIGRATION_STRIP_CLIPBOARD_EDIT, true).apply()
         val current = getToolbarButtons(context)
-        if (current.contains("clipboard_edit")) return
-        val idx = current.indexOf("clipboard")
-        if (idx < 0) return
-        setToolbarButtons(context, current.toMutableList().apply { add(idx + 1, "clipboard_edit") })
+        val stripped = stripClipboardEditToolbarIds(current)
+        if (stripped.size != current.size) {
+            setToolbarButtons(context, stripped)
+        }
     }
 
     /**

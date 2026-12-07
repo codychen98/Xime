@@ -719,8 +719,8 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
     override fun onCreate() {
         super.onCreate()
         instance = this
-        // 一次性工具栏迁移（编辑剪贴板按钮插到剪贴板按钮右侧）
-        SettingsPreferences.migrateToolbarClipboardEdit(this)
+        // 一次性工具栏迁移：剥离「编辑剪贴板」内置/插件按钮
+        SettingsPreferences.migrateToolbarStripClipboardEdit(this)
         // 允许 IME 窗口绘制到摄像头挖孔/刘海区域（横屏时背景覆盖全屏）
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             window.window?.attributes?.layoutInDisplayCutoutMode =

@@ -1605,16 +1605,12 @@ fun KeyboardView(
                         modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                         onHapticFeedback = onHapticFeedback,
                     )
-                    is OverlayRoute.Symbol -> SymbolKeyboardLayout(
-                        onSelect = { symbol ->
-                            onHapticFeedback?.invoke()
-                            if (symbol == "delete") {
-                                callbacks.onKeyPress("delete", false)
-                            } else {
-                                callbacks.onCommitText?.invoke(symbol)
-                            }
-                        },
-                        onBack = { viewModel.closeOverlay() },
+                    is OverlayRoute.Symbol -> FcitxSymbolPicker(
+                        onCommit = { text -> callbacks.onCommitText?.invoke(text) },
+                        onDelete = { callbacks.onKeyPress("delete", false) },
+                        onEnter = { callbacks.onKeyPress("enter", false) },
+                        onClose = { viewModel.closeOverlay() },
+                        enterLabel = state.enterKeyText,
                         backgroundColor = keyboardBgColor,
                         textColor = keyTextColor,
                         accentColor = accentColor,

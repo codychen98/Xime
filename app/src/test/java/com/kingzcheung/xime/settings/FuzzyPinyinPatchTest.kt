@@ -62,6 +62,25 @@ class FuzzyPinyinPatchTest {
     }
 
     @Test
+    fun `is idempotent with other patch entries after the block`() {
+        val text = "patch:\n  \"switches/@0/reset\": 1\n  'grammar/language': 'XimeGboard'\n"
+        val first = FuzzyPinyinPatch.upsert(text, patterns)
+        val second = FuzzyPinyinPatch.upsert(first.content, patterns)
+        assertFalse(second.changed)
+        assertEquals(first.content, second.content)
+        assertFalse(first.content.contains("\n\n"))
+    }
+
+    @Test
+    fun `blank lines piled up after the block are cleaned`() {
+        val clean = FuzzyPinyinPatch.upsert("patch:\n  'menu/page_size': 9\n", patterns).content
+        val piled = clean.replace(FuzzyPinyinPatch.END + "\n", FuzzyPinyinPatch.END + "\n\n\n\n")
+        val result = FuzzyPinyinPatch.upsert(piled, patterns)
+        assertTrue(result.changed)
+        assertEquals(clean, result.content)
+    }
+
+    @Test
     fun `removes only the managed block`() {
         val text = """
             patch:

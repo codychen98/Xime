@@ -44,9 +44,10 @@ internal object FuzzyPinyinPatch {
             base.isBlank() -> "patch:\n$block"
             patchHeader.containsMatchIn(base) -> {
                 val match = patchHeader.find(base)!!
+                // block 自带结尾换行：去掉 header 后的空行，否则每次重写都多一行空行、永不幂等
                 (base.substring(0, match.range.first) +
                     "patch:\n$block" +
-                    base.substring(match.range.last + 1)).trimEnd() + "\n"
+                    base.substring(match.range.last + 1).trimStart('\n')).trimEnd() + "\n"
             }
             // `patch: {foo: bar}` 这类行内 map 不冒险改写，交给调用方跳过。
             anyPatchHeader.containsMatchIn(base) ->

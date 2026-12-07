@@ -74,6 +74,16 @@
                 <action android:name="com.kingzcheung.xime.action.ASCII_MODE" />
             </intent-filter>
         </receiver>
+
+        <!-- 外部触发完整备份（MacroDroid / Tasker / adb），extra path 限 Download 子目录；
+             详见 FullBackupReceiver 注释 -->
+        <receiver
+            android:name=".broadcast.FullBackupReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.kingzcheung.xime.action.FULL_BACKUP" />
+            </intent-filter>
+        </receiver>
         
         <!-- 输入法服务 -->
         <service

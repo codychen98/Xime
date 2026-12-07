@@ -89,6 +89,26 @@ object RimeExportManager {
     }
 
     /**
+     * 生成完整备份并以固定文件名写到 `relativeDir/fileName`，同名替换（见 [BackupFileReplacer]）。
+     * 返回的 [ExportResult.fileName] 是实际文件名（无所有文件访问权限且同名文件属于其他应用时为 `name (1).zip`）。
+     */
+    fun exportArchiveReplacing(context: Context, relativeDir: String, fileName: String): Result<ExportResult> {
+        try {
+            val (_, tempZip) = buildArchiveToFile(context).getOrElse { return Result.failure(it) }
+            SettingsPreferences.setLastBackupAt(context, System.currentTimeMillis())
+            val saved = try {
+                BackupFileReplacer.save(context, tempZip, relativeDir, fileName)
+            } finally {
+                tempZip.delete()
+            }
+            return Result.success(ExportResult(saved.uri, saved.name, savedToDownloads = true))
+        } catch (e: Exception) {
+            android.util.Log.e(TAG, "exportArchiveReplacing failed", e)
+            return Result.failure(e)
+        }
+    }
+
+    /**
      * 流式生成备份包到 cacheDir（**不驻留内存**），供本地导出与云备份（BackupManager）共用。
      *
      * 包内容（v1 格式，`_xime_backup/` 前缀外均为 rime 目录相对路径；范围见 [includeRimeEntry]）：

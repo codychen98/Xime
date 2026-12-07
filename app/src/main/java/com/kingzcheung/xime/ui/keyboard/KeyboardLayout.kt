@@ -1818,6 +1818,15 @@ fun KeyboardRowWithConfig(
             val longPressGestureMap = if (longPressDisplay == DisplayMode.BUBBLE) {
                 longPressConfig?.let { KeysConfigHelper.longPressActionMap(it) }
             } else null
+            // 单项 bubble:false：无气泡，长按直接执行（字母区符号/数字长按）
+            val directLongPressAction = if (longPressLabels == null) {
+                KeysConfigHelper.letterDirectLongPressAction(longPressConfig)
+            } else null
+            val onLongPress: (() -> Unit)? = directLongPressAction?.let { action ->
+                {
+                    invokeKeyAction(action, onKeyPress, onCommitText, onGestureAction)
+                }
+            }
 
             // 键帽显示文本
             val rawCommitValue = KeysConfigHelper.getKeyCommitValue(key, isAsciiMode)
@@ -1933,6 +1942,7 @@ fun KeyboardRowWithConfig(
                         onRelease = onRelease,
                         onLongPressSelect = onLongPressSelect,
                         longPressItems = longPressLabels,
+                        onLongPress = onLongPress,
                         fontSize = config.fontSize,
                         labelScale = labelScale,
                         swipeFontSize = config.swipeFontSize,
@@ -1963,6 +1973,7 @@ fun KeyboardRowWithConfig(
                     onRelease = onRelease,
                     onLongPressSelect = onLongPressSelect,
                     longPressItems = longPressLabels,
+                    onLongPress = onLongPress,
                     fontSize = config.fontSize,
                     labelScale = labelScale,
                     swipeFontSize = config.swipeFontSize,

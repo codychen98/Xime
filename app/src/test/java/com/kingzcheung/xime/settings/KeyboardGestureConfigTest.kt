@@ -341,6 +341,19 @@ class KeyboardGestureConfigTest {
     }
 
     @Test
+    fun `letterDirectLongPressAction 仅单项 bubble false 时返回动作`() {
+        val direct = parse("""a: { long_press: { action: commit, value: "@", bubble: false } }""")["a"]!!.longPress
+        val action = KeysConfigHelper.letterDirectLongPressAction(direct)
+        assertEquals(GestureAction.COMMIT, action!!.action)
+        assertEquals("@", action.value)
+        assertFalse(action.bubble)
+
+        val bubble = parse("""a: { long_press: { display: bubble, values: [{ value: "a" }, { value: "A" }] } }""")["a"]!!.longPress
+        assertNull(KeysConfigHelper.letterDirectLongPressAction(bubble))
+        assertNull(KeysConfigHelper.letterDirectLongPressAction(null))
+    }
+
+    @Test
     fun `long_press 空对象不生效`() {
         assertNull(parse("""a: { long_press: {} }""")["a"]!!.longPress)
     }

@@ -554,6 +554,11 @@ fun SwipeableKeyButton(
     onLongPressSelect: ((String) -> Unit)? = null,
     longPressItems: List<String>? = null,
     longPressDrawableIds: List<Int>? = null,
+    /**
+     * 直接长按（无气泡）：[longPressItems] 为空时生效；与滑动阈值互斥，
+     * 触发后封口点击出口，避免松手再补 tap。
+     */
+    onLongPress: (() -> Unit)? = null,
     /** 右上角角标文字（如 T9 数字键的数字浮标） */
     badgeText: String? = null,
     fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
@@ -582,6 +587,7 @@ fun SwipeableKeyButton(
     var gesturePeakDx by remember { mutableStateOf(0f) }
     // 本次手势是否已产出点击（点击分支与拖拽兜底共用出口，先到者生效）
     var clickEmitted by remember { mutableStateOf(false) }
+    var longPressActivated by remember { mutableStateOf(false) }
     // 按键坐标日志：记录本次按下的局部坐标（相邻键纠错数据采集，关闭时零开销）
     var lastPressOffset by remember { mutableStateOf(Offset.Zero) }
     
@@ -600,6 +606,7 @@ fun SwipeableKeyButton(
     val currentOnLongPressSelect by rememberUpdatedState(onLongPressSelect)
     val currentLongPressItems by rememberUpdatedState(longPressItems)
     val currentLongPressDrawableIds by rememberUpdatedState(longPressDrawableIds)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     
@@ -672,6 +679,7 @@ fun SwipeableKeyButton(
                         dragOffsetY = 0f
                         gesturePeakDx = 0f
                         clickEmitted = false
+                        longPressActivated = false
                         hasTriggeredSwipeUp = false
                         hasTriggeredSwipeDown = false
                         hasTriggeredSwipeLeft = false
@@ -693,6 +701,7 @@ fun SwipeableKeyButton(
                         isSwiping = false
                         isSwipeDown = false
                         dragActivated = false
+                        longPressActivated = false
                         currentOnSwipeStateChange?.invoke(SwipeState(false, null, false, emptyList(), false, null), buttonBounds)
                     },
                     onDragCancel = {
@@ -710,6 +719,7 @@ fun SwipeableKeyButton(
                         isSwiping = false
                         isSwipeDown = false
                         dragActivated = false
+                        longPressActivated = false
                         currentOnSwipeStateChange?.invoke(SwipeState(false, null, false, emptyList(), false, null), buttonBounds)
                     },
                     onDrag = { change, dragAmount ->
@@ -779,32 +789,69 @@ fun SwipeableKeyButton(
                     }
                 )
             }
-            .pointerInput(text, currentLongPressItems.isNullOrEmpty()) {
+            .pointerInput(text, currentLongPressItems.isNullOrEmpty(), currentOnLongPress != null) {
                 if (currentLongPressItems.isNullOrEmpty()) {
                     // 容差点击：不因指针漂出键格（isOutOfBounds）而取消，见 detectTolerantTapGestures
-                    detectTolerantTapGestures(
-                        onPress = { offset ->
-                            lastPressOffset = offset
-                            isPressed = true
-                            // 新手势：重置出口与横向峰值
-                            clickEmitted = false
-                            gesturePeakDx = 0f
-                            currentOnSwipeStateChange?.invoke(SwipeState(isPressed = true, pressedText = currentPressText), buttonBounds)
-                            currentOnPress?.invoke()
-                        },
-                        onPressEnd = { released ->
-                            if (released || !dragActivated) {
-                                isPressed = false
-                                currentOnRelease?.invoke()
-                                currentOnSwipeStateChange?.invoke(SwipeState(false, null, false, emptyList(), false, null), buttonBounds)
+                    if (currentOnLongPress == null) {
+                        detectTolerantTapGestures(
+                            onPress = { offset ->
+                                lastPressOffset = offset
+                                isPressed = true
+                                // 新手势：重置出口与横向峰值
+                                clickEmitted = false
+                                gesturePeakDx = 0f
+                                longPressActivated = false
+                                currentOnSwipeStateChange?.invoke(SwipeState(isPressed = true, pressedText = currentPressText), buttonBounds)
+                                currentOnPress?.invoke()
+                            },
+                            onPressEnd = { released ->
+                                if (released || !dragActivated) {
+                                    isPressed = false
+                                    currentOnRelease?.invoke()
+                                    currentOnSwipeStateChange?.invoke(SwipeState(false, null, false, emptyList(), false, null), buttonBounds)
+                                }
+                                // 取消时不能在松手时立刻补点击：容差点击一旦净位移超过 touch slop 就会取消，
+                                // 此时滑动阈值（50dp）还没到，hasTriggeredSwipe* 仍为 false；提前上屏 tap 值后
+                                // 还会再执行上滑/下滑动作，表现为「下滑数字键上屏 1!」（issue #1133）。
+                                // 点击判定交给拖拽的 onDragEnd/onDragCancel：滑动触发则否决，未触发才补点击。
+                            },
+                            onTap = { emitClick(lastPressOffset.x, lastPressOffset.y) }
+                        )
+                    } else {
+                        detectTolerantTapGestures(
+                            onPress = { offset ->
+                                lastPressOffset = offset
+                                isPressed = true
+                                clickEmitted = false
+                                gesturePeakDx = 0f
+                                longPressActivated = false
+                                currentOnSwipeStateChange?.invoke(SwipeState(isPressed = true, pressedText = currentPressText), buttonBounds)
+                                currentOnPress?.invoke()
+                            },
+                            onPressEnd = { released ->
+                                if (released || !dragActivated) {
+                                    isPressed = false
+                                    currentOnRelease?.invoke()
+                                    currentOnSwipeStateChange?.invoke(SwipeState(false, null, false, emptyList(), false, null), buttonBounds)
+                                }
+                            },
+                            onTap = {
+                                if (!longPressActivated) {
+                                    emitClick(lastPressOffset.x, lastPressOffset.y)
+                                }
+                            },
+                            onLongPress = {
+                                // 已判为滑动则不触发直接长按（与下滑符号互斥）
+                                val swiped = hasTriggeredSwipeUp || hasTriggeredSwipeDown ||
+                                    hasTriggeredSwipeLeft || hasTriggeredSwipeRight
+                                if (swiped) return@detectTolerantTapGestures
+                                longPressActivated = true
+                                clickEmitted = true
+                                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                                currentOnLongPress?.invoke()
                             }
-                            // 取消时不能在松手时立刻补点击：容差点击一旦净位移超过 touch slop 就会取消，
-                            // 此时滑动阈值（50dp）还没到，hasTriggeredSwipe* 仍为 false；提前上屏 tap 值后
-                            // 还会再执行上滑/下滑动作，表现为「下滑数字键上屏 1!」（issue #1133）。
-                            // 点击判定交给拖拽的 onDragEnd/onDragCancel：滑动触发则否决，未触发才补点击。
-                        },
-                        onTap = { emitClick(lastPressOffset.x, lastPressOffset.y) }
-                    )
+                        )
+                    }
                     return@pointerInput
                 }
                 
@@ -1841,6 +1888,8 @@ fun SwipeableKeyButtonLandscape(
     onRelease: (() -> Unit)? = null,
     onLongPressSelect: ((String) -> Unit)? = null,
     longPressItems: List<String>? = null,
+    /** 直接长按（无气泡）；[longPressItems] 为空时生效。 */
+    onLongPress: (() -> Unit)? = null,
     fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     swipeFontSize: androidx.compose.ui.unit.TextUnit = 8.sp,
     onSwipeStateChange: ((SwipeState, Rect) -> Unit)? = null,
@@ -1862,6 +1911,7 @@ fun SwipeableKeyButtonLandscape(
     var dragActivated by remember { mutableStateOf(false) }
     // 本次手势是否已产出点击/已被滑动否决：点击分支与拖拽兜底共用，先到者生效
     var clickEmitted by remember { mutableStateOf(false) }
+    var longPressActivated by remember { mutableStateOf(false) }
 
     val currentText by rememberUpdatedState(text)
     val currentSwipeText by rememberUpdatedState(swipeText)
@@ -1875,6 +1925,7 @@ fun SwipeableKeyButtonLandscape(
     val currentOnRelease by rememberUpdatedState(onRelease)
     val currentOnLongPressSelect by rememberUpdatedState(onLongPressSelect)
     val currentLongPressItems by rememberUpdatedState(longPressItems)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnSwipeStateChange by rememberUpdatedState(onSwipeStateChange)
     val currentPressText by rememberUpdatedState(pressText)
     val scope = rememberCoroutineScope()
@@ -1958,6 +2009,7 @@ fun SwipeableKeyButtonLandscape(
                                 isPressed = true
                                 // 新手势：重置点击出口
                                 clickEmitted = false
+                                longPressActivated = false
                                 dragOffsetY = 0f
                                 dragOffsetX = 0f
                                 hasTriggeredSwipeUp = false
@@ -2073,24 +2125,58 @@ fun SwipeableKeyButtonLandscape(
                     }
                 } else Modifier
             )
-            .pointerInput(currentText, currentLongPressItems.isNullOrEmpty(), currentOnLongPressSelect != null) {
+            .pointerInput(
+                currentText,
+                currentLongPressItems.isNullOrEmpty(),
+                currentOnLongPressSelect != null,
+                currentOnLongPress != null,
+            ) {
                 if (currentLongPressItems.isNullOrEmpty() || currentOnLongPressSelect == null) {
                     // 容差点击：不因指针漂出键格（isOutOfBounds）而取消，见 detectTolerantTapGestures
-                    detectTolerantTapGestures(
-                        onPress = {
-                            isPressed = true
-                            // 新手势：重置点击出口
-                            clickEmitted = false
-                            currentOnSwipeStateChange?.invoke(SwipeState(isPressed = true, pressedText = currentPressText), buttonBounds)
-                            currentOnPress?.invoke()
-                        },
-                        onPressEnd = {
-                            isPressed = false
-                            currentOnRelease?.invoke()
-                            currentOnSwipeStateChange?.invoke(SwipeState(), buttonBounds)
-                        },
-                        onTap = { emitClick() }
-                    )
+                    if (currentOnLongPress == null) {
+                        detectTolerantTapGestures(
+                            onPress = {
+                                isPressed = true
+                                clickEmitted = false
+                                longPressActivated = false
+                                currentOnSwipeStateChange?.invoke(SwipeState(isPressed = true, pressedText = currentPressText), buttonBounds)
+                                currentOnPress?.invoke()
+                            },
+                            onPressEnd = {
+                                isPressed = false
+                                currentOnRelease?.invoke()
+                                currentOnSwipeStateChange?.invoke(SwipeState(), buttonBounds)
+                            },
+                            onTap = { emitClick() }
+                        )
+                    } else {
+                        detectTolerantTapGestures(
+                            onPress = {
+                                isPressed = true
+                                clickEmitted = false
+                                longPressActivated = false
+                                currentOnSwipeStateChange?.invoke(SwipeState(isPressed = true, pressedText = currentPressText), buttonBounds)
+                                currentOnPress?.invoke()
+                            },
+                            onPressEnd = {
+                                isPressed = false
+                                currentOnRelease?.invoke()
+                                currentOnSwipeStateChange?.invoke(SwipeState(), buttonBounds)
+                            },
+                            onTap = {
+                                if (!longPressActivated) emitClick()
+                            },
+                            onLongPress = {
+                                val swiped = hasTriggeredSwipeUp || hasTriggeredSwipeDown ||
+                                    hasTriggeredSwipeLeft || hasTriggeredSwipeRight
+                                if (swiped) return@detectTolerantTapGestures
+                                longPressActivated = true
+                                clickEmitted = true
+                                view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                                currentOnLongPress?.invoke()
+                            }
+                        )
+                    }
                 } else {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)

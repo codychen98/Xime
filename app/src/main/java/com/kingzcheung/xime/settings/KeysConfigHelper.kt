@@ -2680,6 +2680,14 @@ object KeysConfigHelper {
     private fun isBubbleOffSingleValue(values: List<KeyAction>): Boolean =
         values.size == 1 && !values.first().bubble
 
+    /**
+     * 字母键「直接长按」动作：单项且 `bubble: false` 时返回该动作；否则 null（走气泡或无长按）。
+     */
+    fun letterDirectLongPressAction(longPress: LongPressAction?): KeyAction? {
+        val values = longPress?.values ?: return null
+        return if (isBubbleOffSingleValue(values)) values.first() else null
+    }
+
     /** 长按气泡条目的显示文本与查找键（label 优先，缺省 value）。 */
     private fun longPressItemKey(action: KeyAction): String = action.label.ifEmpty { action.value }
 

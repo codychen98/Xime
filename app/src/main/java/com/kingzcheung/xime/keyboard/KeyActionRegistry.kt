@@ -172,6 +172,10 @@ object KeyActionRegistry {
             context.service.dispatchKey("commit_literal_digit:$value")
             return
         }
+        if (action == GestureAction.COMMIT_DIGIT_AFTER_FIRST) {
+            context.service.dispatchKey("commit_digit_after_first:$value")
+            return
+        }
         fromId(action.value)?.execute(context, value)
     }
 }

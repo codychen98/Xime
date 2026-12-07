@@ -40,6 +40,22 @@ class KeyboardGestureConfigTest {
         assertEquals("2", selectCandidate.value)
     }
 
+    @Test
+    fun `commit_first 组合模式只把显式单个数字 commit 变成数字行动作`() {
+        val keys = parse("""
+            "1": { tap: { action: commit, value: "1", composition: commit_first } }
+            "2": { tap: { action: commit, value: "，", composition: commit_first } }
+            "3": { tap: { value: "3", composition: commit_first } }
+            "4": { tap: { action: send_rime, value: "4", composition: commit_first } }
+        """.trimIndent())
+        assertEquals(GestureAction.COMMIT_DIGIT_AFTER_FIRST, keys["1"]!!.tap!!.action)
+        assertEquals("1", keys["1"]!!.tap!!.value)
+        assertNull(GestureAction.fromValue("commit_digit_after_first"))
+        assertEquals(GestureAction.COMMIT, keys["2"]!!.tap!!.action)
+        assertEquals(GestureAction.SEND_RIME, keys["3"]!!.tap!!.action)
+        assertEquals(GestureAction.SEND_RIME, keys["4"]!!.tap!!.action)
+    }
+
     // ── 槽位默认动作 ──
 
     @Test

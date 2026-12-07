@@ -403,7 +403,7 @@ private fun parseKeyAction(
         var iconName = ""
         var action: GestureAction? = defaultAction
         var explicitAction = false
-        var literalComposition = false
+        var compositionMode: String? = null
         var value = ""
         var display = "key"
         var bubble = true
@@ -431,7 +431,7 @@ private fun parseKeyAction(
                     }
                 }
                 "value" -> (v as? YamlScalar)?.content?.let { value = it }
-                "composition" -> literalComposition = (v as? YamlScalar)?.content == "literal"
+                "composition" -> compositionMode = (v as? YamlScalar)?.content
                 "display" -> (v as? YamlScalar)?.content?.let { display = it }
                 "bubble" -> bubble = (v as? YamlScalar)?.content?.toBooleanStrictOrNull() ?: true
                 // 图标名：`icon: mic` 与历史写法 `label: "@mic"` 等价
@@ -443,10 +443,13 @@ private fun parseKeyAction(
         val icon = iconName.ifEmpty { iconFromLabel }
         val cleanLabel = if (iconFromLabel.isNotEmpty()) "" else label
         val commitValue = value.ifEmpty { cleanLabel }
-        if (explicitAction && action == GestureAction.COMMIT && literalComposition &&
+        if (explicitAction && action == GestureAction.COMMIT &&
             commitValue.length == 1 && commitValue[0] in '0'..'9'
         ) {
-            action = GestureAction.COMMIT_LITERAL_DIGIT
+            when (compositionMode) {
+                "literal" -> action = GestureAction.COMMIT_LITERAL_DIGIT
+                "commit_first" -> action = GestureAction.COMMIT_DIGIT_AFTER_FIRST
+            }
         }
         return KeyAction(
             action = action,

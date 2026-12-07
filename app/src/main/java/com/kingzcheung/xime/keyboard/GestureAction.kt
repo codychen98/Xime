@@ -149,6 +149,9 @@ enum class GestureAction(val value: String) {
 
     COMMIT_LITERAL_DIGIT("commit_literal_digit"),
 
+    /** 数字行：组合态先上屏首候选（无候选则上屏原始编码），再上屏数字；从不送入 rime。 */
+    COMMIT_DIGIT_AFTER_FIRST("commit_digit_after_first"),
+
     /** 上滑清空：输入态清输入态 / 空闲态清空全部已上屏（记录撤回）。 */
     CLEAR_ALL("clear_all"),
 

@@ -11,6 +11,7 @@ class KeyActionRegistryTest {
     fun `所有既有 action 取值均可查询且回指对应枚举`() {
         for (gesture in GestureAction.entries) {
             if (gesture == GestureAction.COMMIT_LITERAL_DIGIT) continue
+            if (gesture == GestureAction.COMMIT_DIGIT_AFTER_FIRST) continue
             val action = KeyActionRegistry.fromId(gesture.value)
             assertNotNull("action ${gesture.value} 应可查询", action)
             assertEquals(gesture, action!!.action)
@@ -22,6 +23,13 @@ class KeyActionRegistryTest {
         val executor = RecordingExecutor()
         KeyActionRegistry.execute(GestureAction.COMMIT_LITERAL_DIGIT, KeyActionContext(executor), "1")
         assertEquals(listOf("commit_literal_digit:1"), executor.dispatched)
+    }
+
+    @Test
+    fun `数字行先上屏首候选动作分发到服务层`() {
+        val executor = RecordingExecutor()
+        KeyActionRegistry.execute(GestureAction.COMMIT_DIGIT_AFTER_FIRST, KeyActionContext(executor), "7")
+        assertEquals(listOf("commit_digit_after_first:7"), executor.dispatched)
     }
 
     @Test

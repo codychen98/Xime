@@ -60,6 +60,7 @@ import com.kingzcheung.xime.ui.isTablet
 import com.kingzcheung.xime.settings.DisplayMode
 import com.kingzcheung.xime.settings.ButtonLayout
 import com.kingzcheung.xime.settings.KeyAction
+import com.kingzcheung.xime.settings.LongPressAction
 import com.kingzcheung.xime.settings.KeyBinding
 import com.kingzcheung.xime.settings.KeyboardKeyConfig
 import com.kingzcheung.xime.settings.KeyboardRow
@@ -1125,6 +1126,10 @@ private fun ShiftCell(env: QwertyRowEnv, modifier: Modifier, id: String = "shift
     val onDoubleTap: (() -> Unit)? = if (shiftDoubleTap != null && shiftDoubleTap.action != null && shiftDoubleTap.action != GestureAction.TOGGLE_SHIFT) {
         { invokeKeyAction(shiftDoubleTap, env.onKeyPress, env.onCommitText, env.onGestureAction) }
     } else null
+    val shiftLongPress = shiftLongPressAction(shiftBinding?.longPress)
+    val onLongPress: (() -> Unit)? = shiftLongPress?.let { a ->
+        { invokeKeyAction(a, env.onKeyPress, env.onCommitText, env.onGestureAction) }
+    }
     val shiftUp = shiftBinding?.swipeUp
     val shiftDown = shiftBinding?.swipeDown
     val shiftLeft = shiftBinding?.swipeLeft
@@ -1157,9 +1162,14 @@ private fun ShiftCell(env: QwertyRowEnv, modifier: Modifier, id: String = "shift
         shadowShapeRadius = env.shadowShapeRadius,
         onTap = onTap,
         onDoubleTap = onDoubleTap,
+        onLongPress = onLongPress,
         onSwipe = onSwipe,
     )
 }
+
+/** Shift 长按只支持单个动作（如 `{ action: command, value: shift_caps }`），多项气泡不适用。 */
+internal fun shiftLongPressAction(longPress: LongPressAction?): KeyAction? =
+    longPress?.values?.singleOrNull()?.takeIf { it.action != null && it.action != GestureAction.NONE }
 
 /**
  * 大写锁定键（⇪，平板布局行 2 左端用）。
@@ -1972,12 +1982,15 @@ private fun ShiftCapsKeyButton(
     /** 配置的 tap/双击动作；为 null 时走内置大小写状态机（shift_single / shift_caps）。 */
     onTap: (() -> Unit)? = null,
     onDoubleTap: (() -> Unit)? = null,
+    /** 按住超过长按时长触发（按下时的单击动作已先执行）；为 null 时不检测长按。 */
+    onLongPress: (() -> Unit)? = null,
     /** 滑动手势：参数为方向 "up"/"down"/"left"/"right"；为 null 时不检测滑动。 */
     onSwipe: ((String) -> Unit)? = null,
 ) {
     var isPressed by remember { mutableStateOf(false) }
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnSwipe by rememberUpdatedState(onSwipe)
     val density = LocalDensity.current
 
@@ -2026,7 +2039,21 @@ private fun ShiftCapsKeyButton(
                     }
                     if (currentOnTap != null) currentOnTap?.invoke() else onKeyPress("shift_single")
 
-                    val firstUp = waitForUpOrCancellation()
+                    val longPress = currentOnLongPress
+                    var longPressTimedOut = longPress != null
+                    val firstUp = if (longPress != null) {
+                        withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                            waitForUpOrCancellation().also { longPressTimedOut = false }
+                        }
+                    } else {
+                        waitForUpOrCancellation()
+                    }
+                    if (longPressTimedOut) {
+                        longPress?.invoke()
+                        waitForUpOrCancellation()
+                        isPressed = false
+                        return@awaitEachGesture
+                    }
                     if (firstUp != null) {
                         val secondDown = withTimeoutOrNull(
                             viewConfiguration.doubleTapTimeoutMillis

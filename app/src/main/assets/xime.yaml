@@ -591,15 +591,16 @@ keyboard:
   #                光走上下两条边（顶边亮、底边是余光），左右两条边留空
   # 默认值为搜狗风格：圆角 4、横缝 ≈10px / 纵缝 ≈17px；九键/数字/符号面板键更高，行间缝更小
   key:
-    corner_radius: 4
+    # 默认缝更接近 fcitx5：键帽之间有可见暗缝，降低误触；圆角同步加大
+    corner_radius: 8
     alpha: 100
     rim: 0
-    spacing_x: 3.5
-    spacing_y: 5.5
+    spacing_x: 6
+    spacing_y: 8
     t9: { spacing_x: 3.5, spacing_y: 4 }
     number: { spacing_x: 3.5, spacing_y: 4 }
     stroke: { spacing_x: 2, spacing_y: 2 }
-    symbol: { spacing_x: 3.5, spacing_y: 4 }
+    symbol: { spacing_x: 6, spacing_y: 8 }
     # 平板设备档：面板与平板 26 键同档——键面内衬 4/6dp（相邻键面横 8dp / 竖 12dp），
     # 配合键盘区两侧 16dp 外围留白，键面距屏幕边同为 20dp（手机不受影响）。
     # 圆角：这里没写覆盖时按设备档——平板所有键盘（26 键 / 数字 · 常用符号面板 / 九键 / 笔画 /
@@ -620,7 +621,7 @@ keyboard:
   shadow:
     enabled: true
     elevation: 0.5
-    shape_radius: 4
+    shape_radius: 8
 
   # ── 字体配置（可选，配置为空时使用系统默认字体）──
   # 字体路径查找规则：
@@ -633,9 +634,9 @@ keyboard:
     candidate_font: ""
     comment_font: ""
   # ── fcitx5 经典 26 键布局（fork 默认）──
-  # 复刻 fcitx5-android TextKeyboard（加常驻数字行）：行1 数字 1-0（直接上屏，组合态先上屏首候选）；
-  # 行2 Q-P；行3 A-L 下滑 @ * + - = / # ( )；行4 shift + Z-M（下滑 ' : " ? ! ~ \）+ delete；
-  # 行5 符号 逗号 空格 句号 回车（中英切换在空格长按）。
+  # 复刻 fcitx5-android TextKeyboard：行1 Q-P；行2 A-L 下滑 @ * + - = / # ( )；
+  # 行3 shift + Z-M（下滑 ' : " ? ! ~ \）+ delete；行4 符号 逗号 空格 句号 回车
+  # （中英切换在空格长按）。数字走「符号」面板的 1?#，不再常驻数字行。
   # 下滑符号显示在键帽底部（standard 模式），对应 fcitx5 的 AltText；
   # 字母键 swipe_up: { action: none } 关闭内置旧上滑默认表（q→1、a→! 等），键帽顶部不显示提示；
   # 字母键面恒显示大写（letter_case: upper，改 auto 则跟随 shift）；
@@ -658,25 +659,13 @@ keyboard:
       # columns: 10
       # row_align: uniform
       rows:
-        - ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
         - [q, w, e, r, t, y, u, i, o, p]
         - [a, s, d, f, g, h, j, k, l]
         - [shift, z, x, c, v, b, n, m, delete]
         # 控制行：符号 逗号 空格 句号 回车
         - [mode_change, comma, space, period, enter]
     keys:
-      # ── 数字行：直接上屏数字（从不送入 rime 选候选）；组合态先上屏首候选再上屏数字 ──
-      "1": { tap: { action: commit, value: "1", composition: commit_first } }
-      "2": { tap: { action: commit, value: "2", composition: commit_first } }
-      "3": { tap: { action: commit, value: "3", composition: commit_first } }
-      "4": { tap: { action: commit, value: "4", composition: commit_first } }
-      "5": { tap: { action: commit, value: "5", composition: commit_first } }
-      "6": { tap: { action: commit, value: "6", composition: commit_first } }
-      "7": { tap: { action: commit, value: "7", composition: commit_first } }
-      "8": { tap: { action: commit, value: "8", composition: commit_first } }
-      "9": { tap: { action: commit, value: "9", composition: commit_first } }
-      "0": { tap: { action: commit, value: "0", composition: commit_first } }
-      # ── 字母第一行 ──
+      # ── 字母第一行（Q-P）──
       # long_press 顺序：小写 → 大写 → 带变音符号的相似字母
       q: { tap: "q", swipe_up: { action: none }, long_press: { display: "bubble", values: [{ action: commit, value: "q" }, { action: commit, value: "Q" }] } }
       w: { tap: "w", swipe_up: { action: none }, long_press: { display: "bubble", values: [{ action: commit, value: "w" }, { action: commit, value: "W" }] } }
@@ -759,25 +748,13 @@ keyboard:
       # columns: 10
       # row_align: uniform
       rows:
-        - ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
         - [q, w, e, r, t, y, u, i, o, p]
         - [a, s, d, f, g, h, j, k, l]
         - [shift, z, x, c, v, b, n, m, delete]
         # 控制行：符号 逗号 空格 句号 回车
         - [mode_change, comma, space, period, enter]
     keys:
-      # ── 数字行：直接上屏数字（从不送入 rime 选候选）；组合态先上屏首候选再上屏数字 ──
-      "1": { tap: { action: commit, value: "1", composition: commit_first } }
-      "2": { tap: { action: commit, value: "2", composition: commit_first } }
-      "3": { tap: { action: commit, value: "3", composition: commit_first } }
-      "4": { tap: { action: commit, value: "4", composition: commit_first } }
-      "5": { tap: { action: commit, value: "5", composition: commit_first } }
-      "6": { tap: { action: commit, value: "6", composition: commit_first } }
-      "7": { tap: { action: commit, value: "7", composition: commit_first } }
-      "8": { tap: { action: commit, value: "8", composition: commit_first } }
-      "9": { tap: { action: commit, value: "9", composition: commit_first } }
-      "0": { tap: { action: commit, value: "0", composition: commit_first } }
-      # ── 字母第一行 ──
+      # ── 字母第一行（Q-P）──
       q: { tap: "q", swipe_up: { action: none }, long_press: { display: "bubble", values: [{ action: commit, value: "q" }, { action: commit, value: "Q" }] } }
       w: { tap: "w", swipe_up: { action: none }, long_press: { display: "bubble", values: [{ action: commit, value: "w" }, { action: commit, value: "W" }] } }
       e: { tap: "e", swipe_up: { action: none }, long_press: { display: "bubble", values: [{ action: commit, value: "e" }, { action: commit, value: "E" }] } }

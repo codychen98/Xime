@@ -14,33 +14,30 @@ import java.io.File
 class DefaultQwertyLayoutAssetTest {
 
     private val sections = listOf("qwerty", "qwerty_en")
-    private val digits = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
 
     @Test
-    fun `行为 数字行 加三字母行 加无中英键的控制行`() {
+    fun `行为 三字母行 加无中英键的控制行 无常驻数字行`() {
         val yaml = ximeYamlText()
         for (section in sections) {
             val rows = KeysConfigHelper.parseKeyboardLayoutYamlText(yaml, section)
                 ?: error("xime.yaml 缺少 $section rows")
-            assertEquals(section, 5, rows.size)
-            assertEquals(section, digits, rows[0])
-            assertEquals(section, listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"), rows[1])
-            assertEquals(section, listOf("a", "s", "d", "f", "g", "h", "j", "k", "l"), rows[2])
-            assertEquals(section, listOf("shift", "z", "x", "c", "v", "b", "n", "m", "delete"), rows[3])
-            assertEquals(section, listOf("mode_change", "comma", "space", "period", "enter"), rows[4])
+            assertEquals(section, 4, rows.size)
+            assertEquals(section, listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"), rows[0])
+            assertEquals(section, listOf("a", "s", "d", "f", "g", "h", "j", "k", "l"), rows[1])
+            assertEquals(section, listOf("shift", "z", "x", "c", "v", "b", "n", "m", "delete"), rows[2])
+            assertEquals(section, listOf("mode_change", "comma", "space", "period", "enter"), rows[3])
             assertFalse(section, "earth" in rows.flatten())
+            assertFalse(section, rows.any { row -> row.any { it in "0123456789" } })
         }
     }
 
     @Test
-    fun `数字行先上屏首候选 字母第一行无下滑数字`() {
+    fun `字母第一行无下滑数字 第二三行保留下滑符号`() {
         val yaml = ximeYamlText()
         for (section in sections) {
             val keys = KeysConfigHelper.parseKeyboardYamlSection(yaml, section)!!
-            for (d in digits) {
-                val tap = keys[d]?.tap ?: error("$section 缺少数字键 $d")
-                assertEquals("$section/$d", GestureAction.COMMIT_DIGIT_AFTER_FIRST, tap.action)
-                assertEquals("$section/$d", d, tap.value)
+            for (d in listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")) {
+                assertNull("$section 不应有常驻数字键 $d", keys[d])
             }
             for (k in listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p")) {
                 assertNull("$section/$k 不应有下滑", keys[k]?.swipeDown)

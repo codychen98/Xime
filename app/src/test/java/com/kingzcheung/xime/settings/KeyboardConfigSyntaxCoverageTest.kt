@@ -417,7 +417,8 @@ class KeyboardConfigSyntaxCoverageTest {
         assertTrue("qwerty keys 不应为空", zh!!.isNotEmpty())
         for ((id, binding) in zh) {
             for (action in allSlotActions(binding)) {
-                if (action.action != null) {
+                // 字面数字类动作由 composition 字段合成，不登记在注册表（见 KeyActionRegistry.execute）
+                if (action.action != null && action.action !in SYNTHETIC_DIGIT_ACTIONS) {
                     assertEquals(
                         "键 $id 的动作 ${action.action} 未在注册表登记（注册项被删或改名？）",
                         action.action, KeyActionRegistry.fromId(action.action!!.value)?.action,
@@ -572,6 +573,11 @@ class KeyboardConfigSyntaxCoverageTest {
     }
 
     private fun assetXimeYaml(): String = repoFile("src/main/assets/xime.yaml").readText()
+
+    private val SYNTHETIC_DIGIT_ACTIONS = setOf(
+        GestureAction.COMMIT_LITERAL_DIGIT,
+        GestureAction.COMMIT_DIGIT_AFTER_FIRST,
+    )
 
     /** 一个键绑定表上的全部动作槽位（含长按候选）。 */
     private fun allSlotActions(binding: KeyBinding): List<KeyAction> = buildList {

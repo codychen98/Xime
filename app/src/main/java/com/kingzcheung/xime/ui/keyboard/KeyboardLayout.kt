@@ -1368,14 +1368,21 @@ private fun DeleteCell(env: QwertyRowEnv, modifier: Modifier) {
     )
 }
 
+/**
+ * mode_change 长按气泡项：配置了带 label 的 long_press 用配置；否则仅当 tap 仍是默认的
+ * 切面板（未配置或 value 为 mode_change）时回退内置「数字 / 常用符号」，tap 改绑（如符号）则无长按。
+ */
+internal fun modeChangeLongPressItems(tap: KeyAction?, longPressValues: List<KeyAction>?): List<String>? =
+    longPressValues?.map { it.label }?.filter { it.isNotEmpty() }?.ifEmpty { null }
+        ?: if (tap == null || tap.value == "mode_change") listOf("number", "common_symbol") else null
+
 @Composable
 private fun ModeChangeCell(env: QwertyRowEnv, modifier: Modifier) {
     val mcBinding = KeysConfigHelper.getGestureFor(env.section, "mode_change", env.isAsciiMode)
     val mcGestures = functionKeyGestures(mcBinding, env)
     val mcTap = mcBinding?.tap
     val mcLongPressValues = mcBinding?.longPress?.values
-    val mcLongPressItems = mcLongPressValues?.map { it.label }?.filter { it.isNotEmpty() }?.ifEmpty { null }
-        ?: listOf("number", "common_symbol")
+    val mcLongPressItems = modeChangeLongPressItems(mcTap, mcLongPressValues)
     SwipeableKeyButton(
         text = mcTap?.label?.takeIf { it.isNotEmpty() } ?: "?123",
         // tap.bubble: false → 不弹按压气泡（默认 true，行为与改动前一致）

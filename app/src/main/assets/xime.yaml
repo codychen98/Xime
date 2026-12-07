@@ -633,9 +633,11 @@ keyboard:
     candidate_font: ""
     comment_font: ""
   # ── fcitx5 经典 26 键布局（fork 默认）──
-  # 复刻 fcitx5-android TextKeyboard：行1 Q-P 下滑数字 1-0；行2 A-L 下滑 @ * + - = / # ( )；
-  # 行3 shift + Z-M（下滑 ' : " ? ! ~ \）+ delete；行4 ?123 逗号 中英 空格 句号 回车。
+  # 复刻 fcitx5-android TextKeyboard（加常驻数字行）：行1 数字 1-0（直接上屏，组合态先上屏首候选）；
+  # 行2 Q-P；行3 A-L 下滑 @ * + - = / # ( )；行4 shift + Z-M（下滑 ' : " ? ! ~ \）+ delete；
+  # 行5 符号 逗号 空格 句号 回车（中英切换在空格长按）。
   # 下滑符号显示在键帽底部（standard 模式），对应 fcitx5 的 AltText；
+  # 字母键面恒显示大写（letter_case: upper，改 auto 则跟随 shift）；
   # 中文标点仍由 rime ascii_punct 转换（键提交半角字符）。
 
   qwerty:
@@ -643,6 +645,8 @@ keyboard:
     # standard: 默认布局（主文字居中，下滑提示在底部）
     # compact: 紧凑布局（主文字在左上，下滑提示占满键帽中部）
     button_layout: standard
+    # 字母键面大小写：upper = 恒显示大写（fcitx5 风格，上屏仍跟随 shift）；auto = 跟随 shift
+    letter_case: upper
     layout:
       # ── 行宽与对齐（均可选，写在 layout 下作用于整段键盘）──
       # columns:   参考列数，缺省取首行键数；uniform 下决定行宽与键宽
@@ -653,24 +657,36 @@ keyboard:
       # columns: 10
       # row_align: uniform
       rows:
+        - ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
         - [q, w, e, r, t, y, u, i, o, p]
         - [a, s, d, f, g, h, j, k, l]
         - [shift, z, x, c, v, b, n, m, delete]
-        # 第四行（控制行）：fcitx5 顺序 ?123 逗号 中英 空格 句号 回车
-        - [mode_change, comma, earth, space, period, enter]
+        # 控制行：符号 逗号 空格 句号 回车
+        - [mode_change, comma, space, period, enter]
     keys:
-      # ── 第一行：下滑上屏对应数字（fcitx5 AltText）──
+      # ── 数字行：直接上屏数字（从不送入 rime 选候选）；组合态先上屏首候选再上屏数字 ──
+      "1": { tap: { action: commit, value: "1", composition: commit_first } }
+      "2": { tap: { action: commit, value: "2", composition: commit_first } }
+      "3": { tap: { action: commit, value: "3", composition: commit_first } }
+      "4": { tap: { action: commit, value: "4", composition: commit_first } }
+      "5": { tap: { action: commit, value: "5", composition: commit_first } }
+      "6": { tap: { action: commit, value: "6", composition: commit_first } }
+      "7": { tap: { action: commit, value: "7", composition: commit_first } }
+      "8": { tap: { action: commit, value: "8", composition: commit_first } }
+      "9": { tap: { action: commit, value: "9", composition: commit_first } }
+      "0": { tap: { action: commit, value: "0", composition: commit_first } }
+      # ── 字母第一行 ──
       # long_press 顺序：小写 → 大写 → 带变音符号的相似字母
-      q: { tap: "q", swipe_down: "1", long_press: { display: "bubble", values: [{ action: commit, value: "q" }, { action: commit, value: "Q" }] } }
-      w: { tap: "w", swipe_down: "2", long_press: { display: "bubble", values: [{ action: commit, value: "w" }, { action: commit, value: "W" }] } }
-      e: { tap: "e", swipe_down: "3", long_press: { display: "bubble", values: [{ action: commit, value: "e" }, { action: commit, value: "E" }, { action: commit, value: "è" }, { action: commit, value: "é" }, { action: commit, value: "ê" }, { action: commit, value: "ë" }] } }
-      r: { tap: "r", swipe_down: "4", long_press: { display: "bubble", values: [{ action: commit, value: "r" }, { action: commit, value: "R" }] } }
-      t: { tap: "t", swipe_down: "5", long_press: { display: "bubble", values: [{ action: commit, value: "t" }, { action: commit, value: "T" }] } }
-      y: { tap: "y", swipe_down: "6", long_press: { display: "bubble", values: [{ action: commit, value: "y" }, { action: commit, value: "Y" }, { action: commit, value: "ÿ" }] } }
-      u: { tap: "u", swipe_down: "7", long_press: { display: "bubble", values: [{ action: commit, value: "u" }, { action: commit, value: "U" }, { action: commit, value: "ù" }, { action: commit, value: "ú" }, { action: commit, value: "û" }, { action: commit, value: "ü" }] } }
-      i: { tap: "i", swipe_down: "8", long_press: { display: "bubble", values: [{ action: commit, value: "i" }, { action: commit, value: "I" }, { action: commit, value: "ì" }, { action: commit, value: "í" }, { action: commit, value: "î" }, { action: commit, value: "ï" }] } }
-      o: { tap: "o", swipe_down: "9", long_press: { display: "bubble", values: [{ action: commit, value: "o" }, { action: commit, value: "O" }, { action: commit, value: "ò" }, { action: commit, value: "ó" }, { action: commit, value: "ô" }, { action: commit, value: "õ" }, { action: commit, value: "ö" }, { action: commit, value: "ø" }] } }
-      p: { tap: "p", swipe_down: "0", long_press: { display: "bubble", values: [{ action: commit, value: "p" }, { action: commit, value: "P" }] } }
+      q: { tap: "q", long_press: { display: "bubble", values: [{ action: commit, value: "q" }, { action: commit, value: "Q" }] } }
+      w: { tap: "w", long_press: { display: "bubble", values: [{ action: commit, value: "w" }, { action: commit, value: "W" }] } }
+      e: { tap: "e", long_press: { display: "bubble", values: [{ action: commit, value: "e" }, { action: commit, value: "E" }, { action: commit, value: "è" }, { action: commit, value: "é" }, { action: commit, value: "ê" }, { action: commit, value: "ë" }] } }
+      r: { tap: "r", long_press: { display: "bubble", values: [{ action: commit, value: "r" }, { action: commit, value: "R" }] } }
+      t: { tap: "t", long_press: { display: "bubble", values: [{ action: commit, value: "t" }, { action: commit, value: "T" }] } }
+      y: { tap: "y", long_press: { display: "bubble", values: [{ action: commit, value: "y" }, { action: commit, value: "Y" }, { action: commit, value: "ÿ" }] } }
+      u: { tap: "u", long_press: { display: "bubble", values: [{ action: commit, value: "u" }, { action: commit, value: "U" }, { action: commit, value: "ù" }, { action: commit, value: "ú" }, { action: commit, value: "û" }, { action: commit, value: "ü" }] } }
+      i: { tap: "i", long_press: { display: "bubble", values: [{ action: commit, value: "i" }, { action: commit, value: "I" }, { action: commit, value: "ì" }, { action: commit, value: "í" }, { action: commit, value: "î" }, { action: commit, value: "ï" }] } }
+      o: { tap: "o", long_press: { display: "bubble", values: [{ action: commit, value: "o" }, { action: commit, value: "O" }, { action: commit, value: "ò" }, { action: commit, value: "ó" }, { action: commit, value: "ô" }, { action: commit, value: "õ" }, { action: commit, value: "ö" }, { action: commit, value: "ø" }] } }
+      p: { tap: "p", long_press: { display: "bubble", values: [{ action: commit, value: "p" }, { action: commit, value: "P" }] } }
 
       # ── 第二行：下滑上屏 fcitx5 符号 @ * + - = / # ( ) ──
       a: { tap: "a", swipe_down: "@", long_press: { display: "bubble", values: [{ action: commit, value: "a" }, { action: commit, value: "A" }, { action: commit, value: "à" }, { action: commit, value: "á" }, { action: commit, value: "â" }, { action: commit, value: "ã" }, { action: commit, value: "ä" }, { action: commit, value: "å" }, { action: commit, value: "æ" }] } }
@@ -690,21 +706,19 @@ keyboard:
       b: { tap: "b", swipe_down: "!", long_press: { display: "bubble", values: [{ action: commit, value: "b" }, { action: commit, value: "B" }] } }
       n: { tap: "n", swipe_down: "~", long_press: { display: "bubble", values: [{ action: commit, value: "n" }, { action: commit, value: "N" }, { action: commit, value: "ñ" }] } }
       m: { tap: "m", swipe_down: "\\", long_press: { display: "bubble", values: [{ action: commit, value: "m" }, { action: commit, value: "M" }] } }
-      # shift：单击切单击态、双击锁定大写（fcitx5 宽度 0.15 → 权重 1.5）
-      shift: { width: 1.5, tap: { action: command, value: shift_single }, double_tap: { action: command, value: shift_caps } }
+      # shift：单击切单击态、长按或双击锁定大写（fcitx5 宽度 0.15 → 权重 1.5）
+      shift: { width: 1.5, tap: { action: command, value: shift_single }, double_tap: { action: command, value: shift_caps }, long_press: { action: command, value: shift_caps, bubble: false } }
       # delete：单击删除、长按重复删、上滑清空、下滑撤回、左右滑清空输入
       delete: { width: 1.5, tap: { action: delete }, long_press: { values: [ { action: delete, label: "删除" } ] }, swipe_up: { action: clear_all, label: "上滑清空" }, swipe_down: { action: undo_clear, label: "下滑撤回" }, swipe_left: { action: command, value: clear_composition }, swipe_right: { action: command, value: clear_composition } }
-      # ── 第四行功能键（fcitx5 宽度：?123/回车 0.15、逗号/中英/句号 0.1、空格占满余宽）──
-      # ?123：单击切面板，长按弹出「数字 / 常用符号」（命令值走键盘按键路由）
-      mode_change: { width: 1.5, tap: { action: command, value: mode_change, bubble: false }, long_press: { display: bubble, values: [ { label: "数字", action: command, value: mode_change_number }, { label: "常用符号", action: command, value: mode_change_common_symbol } ] } }
+      # ── 控制行功能键（fcitx5 宽度：符号/回车 0.15、逗号/句号 0.1、空格占满余宽）──
+      # 符号：单击打开 fcitx5 风格符号选择器
+      mode_change: { width: 1.5, tap: { label: "符号", action: command, value: symbol, bubble: false } }
       # 逗号键（fcitx5 CommaKey，标点插件关闭：中文模式也上屏半角逗号；内置雾凇 ascii_punct reset: 1）
       comma: { width: 1, tap: { label: ",", value: "," }, long_press: { display: "bubble", values: [{ action: commit, value: "," }, { action: commit, value: "." }] } }
-      # 中/英切换键，label 为按键显示文字
-      earth: { width: 1, tap: { label: "@language", action: "toggle_ascii" }, long_press: { display: "bubble", values: [ { label: "选择输入法", action: "command", value: "show_ime_picker" } ] } }
       # 空格键：单击上屏空格；长按气泡滑选 中/英、语音、选择输入法
       # 长按若想改为「重复空格」：long_press: { values: [ { action: repeat_space, value: 5 } ] }
       space:
-        width: 4
+        width: 5
         tap: { action: space }
         long_press:
           display: bubble
@@ -732,6 +746,8 @@ keyboard:
     # standard: 默认布局（主文字居中，下滑提示在底部）
     # compact: 紧凑布局（主文字在左上，下滑提示占满键帽中部）
     button_layout: standard
+    # 字母键面大小写：upper = 恒显示大写（fcitx5 风格，上屏仍跟随 shift）；auto = 跟随 shift
+    letter_case: upper
     layout:
       # ── 行宽与对齐（均可选，写在 layout 下作用于整段键盘）──
       # columns:   参考列数，缺省取首行键数；uniform 下决定行宽与键宽
@@ -742,23 +758,35 @@ keyboard:
       # columns: 10
       # row_align: uniform
       rows:
+        - ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
         - [q, w, e, r, t, y, u, i, o, p]
         - [a, s, d, f, g, h, j, k, l]
         - [shift, z, x, c, v, b, n, m, delete]
-        # 第四行（控制行）：fcitx5 顺序 ?123 逗号 中英 空格 句号 回车
-        - [mode_change, comma, earth, space, period, enter]
+        # 控制行：符号 逗号 空格 句号 回车
+        - [mode_change, comma, space, period, enter]
     keys:
-      # ── 第一行：下滑上屏对应数字（fcitx5 AltText）──
-      q: { tap: "q", swipe_down: "1", long_press: { display: "bubble", values: [{ action: commit, value: "q" }, { action: commit, value: "Q" }] } }
-      w: { tap: "w", swipe_down: "2", long_press: { display: "bubble", values: [{ action: commit, value: "w" }, { action: commit, value: "W" }] } }
-      e: { tap: "e", swipe_down: "3", long_press: { display: "bubble", values: [{ action: commit, value: "e" }, { action: commit, value: "E" }] } }
-      r: { tap: "r", swipe_down: "4", long_press: { display: "bubble", values: [{ action: commit, value: "r" }, { action: commit, value: "R" }] } }
-      t: { tap: "t", swipe_down: "5", long_press: { display: "bubble", values: [{ action: commit, value: "t" }, { action: commit, value: "T" }] } }
-      y: { tap: "y", swipe_down: "6", long_press: { display: "bubble", values: [{ action: commit, value: "y" }, { action: commit, value: "Y" }] } }
-      u: { tap: "u", swipe_down: "7", long_press: { display: "bubble", values: [{ action: commit, value: "u" }, { action: commit, value: "U" }] } }
-      i: { tap: "i", swipe_down: "8", long_press: { display: "bubble", values: [{ action: commit, value: "i" }, { action: commit, value: "I" }] } }
-      o: { tap: "o", swipe_down: "9", long_press: { display: "bubble", values: [{ action: commit, value: "o" }, { action: commit, value: "O" }] } }
-      p: { tap: "p", swipe_down: "0", long_press: { display: "bubble", values: [{ action: commit, value: "p" }, { action: commit, value: "P" }] } }
+      # ── 数字行：直接上屏数字（从不送入 rime 选候选）；组合态先上屏首候选再上屏数字 ──
+      "1": { tap: { action: commit, value: "1", composition: commit_first } }
+      "2": { tap: { action: commit, value: "2", composition: commit_first } }
+      "3": { tap: { action: commit, value: "3", composition: commit_first } }
+      "4": { tap: { action: commit, value: "4", composition: commit_first } }
+      "5": { tap: { action: commit, value: "5", composition: commit_first } }
+      "6": { tap: { action: commit, value: "6", composition: commit_first } }
+      "7": { tap: { action: commit, value: "7", composition: commit_first } }
+      "8": { tap: { action: commit, value: "8", composition: commit_first } }
+      "9": { tap: { action: commit, value: "9", composition: commit_first } }
+      "0": { tap: { action: commit, value: "0", composition: commit_first } }
+      # ── 字母第一行 ──
+      q: { tap: "q", long_press: { display: "bubble", values: [{ action: commit, value: "q" }, { action: commit, value: "Q" }] } }
+      w: { tap: "w", long_press: { display: "bubble", values: [{ action: commit, value: "w" }, { action: commit, value: "W" }] } }
+      e: { tap: "e", long_press: { display: "bubble", values: [{ action: commit, value: "e" }, { action: commit, value: "E" }] } }
+      r: { tap: "r", long_press: { display: "bubble", values: [{ action: commit, value: "r" }, { action: commit, value: "R" }] } }
+      t: { tap: "t", long_press: { display: "bubble", values: [{ action: commit, value: "t" }, { action: commit, value: "T" }] } }
+      y: { tap: "y", long_press: { display: "bubble", values: [{ action: commit, value: "y" }, { action: commit, value: "Y" }] } }
+      u: { tap: "u", long_press: { display: "bubble", values: [{ action: commit, value: "u" }, { action: commit, value: "U" }] } }
+      i: { tap: "i", long_press: { display: "bubble", values: [{ action: commit, value: "i" }, { action: commit, value: "I" }] } }
+      o: { tap: "o", long_press: { display: "bubble", values: [{ action: commit, value: "o" }, { action: commit, value: "O" }] } }
+      p: { tap: "p", long_press: { display: "bubble", values: [{ action: commit, value: "p" }, { action: commit, value: "P" }] } }
       # ── 第二行：下滑上屏 fcitx5 符号 @ * + - = / # ( ) ──
       a: { tap: "a", swipe_down: "@", long_press: { display: "bubble", values: [{ action: commit, value: "a" }, { action: commit, value: "A" }] } }
       s: { tap: "s", swipe_down: "*", long_press: { display: "bubble", values: [{ action: commit, value: "s" }, { action: commit, value: "S" }] } }
@@ -777,20 +805,18 @@ keyboard:
       b: { tap: "b", swipe_down: "!", long_press: { display: "bubble", values: [{ action: commit, value: "b" }, { action: commit, value: "B" }] } }
       n: { tap: "n", swipe_down: "~", long_press: { display: "bubble", values: [{ action: commit, value: "n" }, { action: commit, value: "N" }] } }
       m: { tap: "m", swipe_down: "\\", long_press: { display: "bubble", values: [{ action: commit, value: "m" }, { action: commit, value: "M" }] } }
-      # shift：单击切单击态、双击锁定大写（fcitx5 宽度 0.15 → 权重 1.5）
-      shift: { width: 1.5, tap: { action: command, value: shift_single }, double_tap: { action: command, value: shift_caps } }
+      # shift：单击切单击态、长按或双击锁定大写（fcitx5 宽度 0.15 → 权重 1.5）
+      shift: { width: 1.5, tap: { action: command, value: shift_single }, double_tap: { action: command, value: shift_caps }, long_press: { action: command, value: shift_caps, bubble: false } }
       # delete：单击删除、长按重复删、上滑清空、下滑撤回、左右滑清空输入
       delete: { width: 1.5, tap: { action: delete }, long_press: { values: [ { action: delete, label: "删除" } ] }, swipe_up: { action: clear_all, label: "上滑清空" }, swipe_down: { action: undo_clear, label: "下滑撤回" }, swipe_left: { action: command, value: clear_composition }, swipe_right: { action: command, value: clear_composition } }
-      # ?123：单击切面板，长按弹出「数字 / 常用符号」
-      mode_change: { width: 1.5, tap: { action: command, value: mode_change, bubble: false }, long_press: { display: bubble, values: [ { label: "数字", action: command, value: mode_change_number }, { label: "常用符号", action: command, value: mode_change_common_symbol } ] } }
+      # 符号：单击打开 fcitx5 风格符号选择器
+      mode_change: { width: 1.5, tap: { label: "符号", action: command, value: symbol, bubble: false } }
       # 逗号键（fcitx5 CommaKey：提交半角逗号）
       comma: { width: 1, tap: { label: ",", value: "," }, long_press: { display: "bubble", values: [{ action: commit, value: "," }, { action: commit, value: "." }] } }
-      # 中/英切换键，label 为按键显示文字
-      earth: { width: 1, tap: { label: "@language", action: "toggle_ascii" }, long_press: { display: "bubble", values: [ { label: "选择输入法", action: "command", value: "show_ime_picker" } ] } }
       # 空格键：单击上屏空格；长按气泡滑选 中/英、语音、选择输入法
       # 长按若想改为「重复空格」：long_press: { values: [ { action: repeat_space, value: 5 } ] }
       space:
-        width: 4
+        width: 5
         tap: { action: space }
         long_press:
           display: bubble

@@ -329,7 +329,7 @@ class KeyboardMergedLayoutTest {
         assertTrue("rows 应含 shift", flat.contains("shift"))
         assertTrue("rows 应含 delete", flat.contains("delete"))
         // 第 4 行控制行
-        for (id in listOf("mode_change", "space", "earth", "enter")) {
+        for (id in listOf("mode_change", "comma", "space", "period", "enter")) {
             assertTrue("rows 应含控制键 $id", flat.contains(id))
         }
         // 逗号键（配置驱动）仍在 keys 中且为功能键 id

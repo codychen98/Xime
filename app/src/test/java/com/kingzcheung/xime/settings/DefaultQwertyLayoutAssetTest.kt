@@ -48,6 +48,40 @@ class DefaultQwertyLayoutAssetTest {
     }
 
     @Test
+    fun `字母长按 第一行数字字面 第二三行与下滑同符号`() {
+        val yaml = ximeYamlText()
+        val qpDigits = listOf(
+            "q" to "1", "w" to "2", "e" to "3", "r" to "4", "t" to "5",
+            "y" to "6", "u" to "7", "i" to "8", "o" to "9", "p" to "0",
+        )
+        val rowSymbols = listOf(
+            "a" to "@", "s" to "*", "d" to "+", "f" to "-", "g" to "=",
+            "h" to "/", "j" to "#", "k" to "(", "l" to ")",
+            "z" to "'", "x" to ":", "c" to "\"", "v" to "?", "b" to "!",
+            "n" to "~", "m" to "\\",
+        )
+        for (section in sections) {
+            val keys = KeysConfigHelper.parseKeyboardYamlSection(yaml, section)!!
+            for ((k, digit) in qpDigits) {
+                val lp = KeysConfigHelper.letterDirectLongPressAction(keys[k]?.longPress)
+                    ?: error("$section/$k 缺少直接长按")
+                assertEquals("$section/$k", GestureAction.COMMIT_LITERAL_DIGIT, lp.action)
+                assertEquals("$section/$k", digit, lp.value)
+                assertFalse("$section/$k", lp.bubble)
+            }
+            for ((k, sym) in rowSymbols) {
+                val swipe = keys[k]?.swipeDown?.value
+                assertEquals("$section/$k swipe_down", sym, swipe)
+                val lp = KeysConfigHelper.letterDirectLongPressAction(keys[k]?.longPress)
+                    ?: error("$section/$k 缺少直接长按")
+                assertEquals("$section/$k", GestureAction.COMMIT, lp.action)
+                assertEquals("$section/$k", sym, lp.value)
+                assertFalse("$section/$k", lp.bubble)
+            }
+        }
+    }
+
+    @Test
     fun `符号键打开符号面板且无长按菜单 shift 长按锁定大写`() {
         val yaml = ximeYamlText()
         for (section in sections) {

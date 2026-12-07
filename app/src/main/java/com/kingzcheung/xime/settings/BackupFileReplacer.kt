@@ -3,6 +3,7 @@ package com.kingzcheung.xime.settings
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -11,6 +12,8 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * 把已生成的备份包写到 `Download/<dir>/<name>`，同名文件存在时**替换**（广播 extra `name`）。
@@ -32,9 +35,22 @@ object BackupFileReplacer {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || hasAllFilesAccess()) {
             @Suppress("DEPRECATION")
             val dir = File(Environment.getExternalStorageDirectory(), relativeDir)
-            return Saved(null, replaceInDir(dir, fileName, source, now).name)
+            val target = replaceInDir(dir, fileName, source, now)
+            return Saved(scanFile(context, target), target.name)
         }
         return replaceViaMediaStore(context.contentResolver, source, relativeDir, fileName, now)
+    }
+
+    /** 文件 I/O 改名得到的文件不会自动进 MediaStore 索引（设备实测），需主动扫描，否则文件选择器看不到。 */
+    private fun scanFile(context: Context, file: File): Uri? {
+        val latch = CountDownLatch(1)
+        var uri: Uri? = null
+        MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("application/zip")) { _, scanned ->
+            uri = scanned
+            latch.countDown()
+        }
+        latch.await(SCAN_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        return uri
     }
 
     private fun hasAllFilesAccess(): Boolean =
@@ -119,4 +135,5 @@ object BackupFileReplacer {
             ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
 
     private const val TAG = "BackupFileReplacer"
+    private const val SCAN_TIMEOUT_SECONDS = 10L
 }

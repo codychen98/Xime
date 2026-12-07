@@ -69,6 +69,20 @@ class DefaultQwertyLayoutAssetTest {
     }
 
     @Test
+    fun `字母键上滑显式关闭 不回退旧默认上滑表`() {
+        val yaml = ximeYamlText()
+        for (section in sections) {
+            val keys = KeysConfigHelper.parseKeyboardYamlSection(yaml, section)!!
+            for (k in 'a'..'z') {
+                val swipeUp = keys[k.toString()]?.swipeUp ?: error("$section/$k 缺少 swipe_up")
+                assertEquals("$section/$k", GestureAction.NONE, swipeUp.action)
+                assertEquals("$section/$k", "", swipeUp.label)
+                assertEquals("$section/$k", "", swipeUp.value)
+            }
+        }
+    }
+
+    @Test
     fun `字母键面恒大写`() {
         assertEquals(Pair(true, true), KeysConfigHelper.parseLetterCaseTexts(ximeYamlText(), null))
     }

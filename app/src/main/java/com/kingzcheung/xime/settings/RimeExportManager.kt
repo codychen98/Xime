@@ -73,21 +73,15 @@ object RimeExportManager {
     ): Result<ExportResult> {
         try {
             val (fileName, tempZip) = buildArchiveToFile(context).getOrElse { return Result.failure(it) }
-            val savedToDownloads = try {
+            val saved = try {
                 saveToDownloads(context, tempZip, fileName, relativeDir)
             } finally {
                 tempZip.delete()
             }
 
-            val resultUri = if (savedToDownloads) {
-                resolveDownloadsUri(context, fileName)
-            } else {
-                null
-            }
-
             // 生成了完整备份包即视为一次备份（本地导出与云备份共用此口径）
             SettingsPreferences.setLastBackupAt(context, System.currentTimeMillis())
-            return Result.success(ExportResult(resultUri, fileName, savedToDownloads))
+            return Result.success(ExportResult(saved?.uri, saved?.name ?: fileName, saved != null))
         } catch (e: Exception) {
             android.util.Log.e(TAG, "exportArchive failed", e)
             return Result.failure(e)
@@ -200,19 +194,22 @@ object RimeExportManager {
      */
     fun saveSyncArchive(context: Context, fileName: String, zipFile: File): Boolean {
         return try {
-            saveToDownloads(context, zipFile, fileName)
+            saveToDownloads(context, zipFile, fileName) != null
         } catch (e: Exception) {
             android.util.Log.e(TAG, "saveSyncArchive failed", e)
             false
         }
     }
 
+    /** 实际落盘的文件：同名已存在时 MediaStore 会改名为 `name (1).zip`，以这里为准。 */
+    private data class SavedFile(val uri: Uri?, val name: String)
+
     private fun saveToDownloads(
         context: Context,
         zipFile: File,
         fileName: String,
         relativeDir: String = Environment.DIRECTORY_DOWNLOADS,
-    ): Boolean {
+    ): SavedFile? {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
@@ -222,41 +219,28 @@ object RimeExportManager {
                 }
                 val uri = context.contentResolver.insert(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
-                )
-                if (uri == null) return false
+                ) ?: return null
                 context.contentResolver.openOutputStream(uri)?.use { output ->
                     zipFile.inputStream().use { it.copyTo(output) }
-                }
-                true
+                } ?: return null
+                SavedFile(uri, queryDisplayName(context, uri) ?: fileName)
             } else {
                 @Suppress("DEPRECATION")
                 val destDir = File(Environment.getExternalStorageDirectory(), relativeDir)
                 if (!destDir.exists()) destDir.mkdirs()
                 val dest = File(destDir, fileName)
                 zipFile.copyTo(dest, overwrite = true)
-                true
+                SavedFile(null, fileName)
             }
         } catch (e: Exception) {
             android.util.Log.e(TAG, "saveToDownloads failed", e)
-            false
+            null
         }
     }
 
-    private fun resolveDownloadsUri(context: Context, fileName: String): Uri? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
-            val projection = arrayOf(MediaStore.Downloads._ID)
-            val selection = "${MediaStore.Downloads.DISPLAY_NAME} = ?"
-            val selectionArgs = arrayOf(fileName)
-            context.contentResolver.query(collection, projection, selection, selectionArgs, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID))
-                    return Uri.withAppendedPath(collection, id.toString())
-                }
-            }
-        }
-        return null
-    }
+    private fun queryDisplayName(context: Context, uri: Uri): String? =
+        context.contentResolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
 
     /**
      * 单条 rime 目录条目是否进包（纯函数，单测锚定）。

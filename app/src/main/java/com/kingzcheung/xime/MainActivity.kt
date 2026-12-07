@@ -44,6 +44,7 @@ import com.kingzcheung.xime.settings.SchemaManager
 import com.kingzcheung.xime.settings.SettingsPreferences
 import com.kingzcheung.xime.ui.settings.SettingsScreen
 import com.kingzcheung.xime.ui.settings.SetupWizardScreen
+import com.kingzcheung.xime.ui.settings.skipWizardIfReady
 import com.kingzcheung.xime.ui.theme.XimeTheme
 import com.kingzcheung.xime.util.PermissionHelper
 import kotlinx.coroutines.CoroutineScope
@@ -128,9 +129,11 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val context = this
-            val setupCompleted = SettingsPreferences.isSetupCompleted(context)
-            var showWizard by remember { mutableStateOf(!setupCompleted) }
-            var wizardToSettings by remember { mutableStateOf(false) }
+            var showWizard by remember {
+                mutableStateOf(
+                    !SettingsPreferences.isSetupCompleted(context) && !skipWizardIfReady(context)
+                )
+            }
             var darkMode by remember { mutableIntStateOf(SettingsPreferences.getDarkMode(context)) }
             var keyboardTheme by remember { mutableStateOf(SettingsPreferences.getKeyboardTheme(context)) }
             
@@ -162,23 +165,7 @@ class MainActivity : ComponentActivity() {
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     if (showWizard) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            SetupWizardScreen(
-                                visible = !wizardToSettings,
-                                onNavigateToSchemaSettings = { wizardToSettings = true },
-                                onCompleted = { showWizard = false }
-                            )
-                            if (wizardToSettings) {
-                                SettingsScreen(
-                                    initialRoute = "schema",
-                                    onThemeChanged = {
-                                        darkMode = SettingsPreferences.getDarkMode(context)
-                                        keyboardTheme = SettingsPreferences.getKeyboardTheme(context)
-                                    },
-                                    onWizardBack = { wizardToSettings = false }
-                                )
-                            }
-                        }
+                        SetupWizardScreen(onCompleted = { showWizard = false })
                     } else {
                         SettingsScreen(
                             initialRoute = openFragment,

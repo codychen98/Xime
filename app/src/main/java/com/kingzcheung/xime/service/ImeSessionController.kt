@@ -498,6 +498,32 @@ internal class ImeSessionController(private val service: XimeInputMethodService)
     }
 
     /**
+     * 结束当前一轮输入并返回应上屏的文本（由调用方上屏）：
+     * 英文直接上屏模式的编码字符已逐字落盘，只结束本轮，返回空串（否则会重复输出整个词）；
+     * 组合态有候选取首候选，无候选取原始键入串而非 preeditText（后者带回显分隔符，如 ni'hao）。
+     * T9 方案不在此处理（见 [commitFirstCandidateAndClearT9]）。
+     */
+    internal fun takeCurrentCompositionText(): String {
+        val cs = service.candidateState.value
+        if (cs.pendingEnglishText.isNotEmpty()) {
+            service.candidateState.value = cs.copy(
+                pendingEnglishText = "",
+                associationCandidates = emptyList()
+            )
+            return ""
+        }
+        if (isT9Schema(service.uiState.value.currentSchemaId) || !cs.isComposing) return ""
+        if (cs.candidates.isNotEmpty()) {
+            return if (service.rimeEngine.selectCandidate(0)) service.rimeEngine.commit() else ""
+        }
+        if (cs.preeditText.isNotEmpty()) {
+            service.rimeEngine.clearComposition()
+            return cs.inputText
+        }
+        return ""
+    }
+
+    /**
      * T9 键盘切换离开时：提交右侧候选词列表首位候选词并清理 T9 和 Rime 状态。
      * 运行在 keyProcessingDispatcher 线程。
      */

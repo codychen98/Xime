@@ -271,6 +271,20 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
                 updateCalculatorCandidates()
                 return@launch
             }
+            if (key.startsWith("commit_digit_after_first:")) {
+                val digit = key.substringAfter(':')
+                if (digit.length != 1 || digit[0] !in '0'..'9') return@launch
+                service.predictionManager.invalidatePendingPredictions()
+                val composed = service.sessionController.takeCurrentCompositionText()
+                clearInputStateForKeys(clearCalculator = false)
+                service.calculatorEngine.handleDigit(digit)
+                withContext(Dispatchers.Main) {
+                    if (composed.isNotEmpty()) service.commitTextSilently(composed)
+                    service.commitTextSilently(digit)
+                }
+                updateCalculatorCandidates()
+                return@launch
+            }
             var needsUIUpdate = false
             var pendingResult: com.kingzcheung.xime.rime.RimeProcessResult? = null
             var committedText: String? = null

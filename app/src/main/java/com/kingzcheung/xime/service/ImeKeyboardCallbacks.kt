@@ -387,28 +387,8 @@ internal fun rememberImeKeyboardCallbacks(
                 }
             },
             onCommitCandidateBeforeModeChange = {
-                val cs = service.candidateState.value
-                if (cs.pendingEnglishText.isNotEmpty()) {
-                    // 英文直接上屏模式：编码字符已逐字落盘，切模式只需结束本轮输入（清状态），
-                    // 不可再 commitText 否则会重复输出整个词。
-                    service.candidateState.value = cs.copy(
-                        pendingEnglishText = "",
-                        associationCandidates = emptyList()
-                    )
-                } else if (!isT9Schema(service.uiState.value.currentSchemaId)
-                    && cs.isComposing) {
-                    if (cs.candidates.isNotEmpty()) {
-                        if (service.rimeEngine.selectCandidate(0)) {
-                            val text = service.rimeEngine.commit()
-                            if (text.isNotEmpty()) service.commitText(text)
-                        }
-                    } else if (cs.preeditText.isNotEmpty()) {
-                        // 提交原始键入串而非 preeditText：后者现为带回显分隔符的展示串（如 ni'hao），
-                        // 直接上屏会混入分隔符。
-                        service.commitText(cs.inputText)
-                        service.rimeEngine.clearComposition()
-                    }
-                }
+                val text = service.sessionController.takeCurrentCompositionText()
+                if (text.isNotEmpty()) service.commitText(text)
             },
             onShowQuickSendForm = {
                 service.closeToolPanel()

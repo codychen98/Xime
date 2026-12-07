@@ -1260,4 +1260,9 @@
     <string name="s_quanbuyingyong">全部應用</string>
     <string name="s_zhengzaijiazaiyingyong">正在載入應用…</string>
     <string name="s_meiyoupipeideyingyong">沒有符合的應用</string>
+    <string name="s_qiyongximashurufa">啟用曦碼輸入法</string>
+    <string name="s_setup_enable_hint">點擊下方按鈕，在系統設定中開啟「曦碼輸入法」開關，返回後會自動彈出輸入法選擇器</string>
+    <string name="s_setup_enabled_one_more_step">✓ 已啟用，還差一步</string>
+    <string name="s_setup_pick_xime_hint">請在彈出的列表中選擇「曦碼輸入法」</string>
+    <string name="s_xuanzeximashurufa">選擇曦碼輸入法</string>
 </resources>

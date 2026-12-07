@@ -1267,4 +1267,9 @@
     <string name="s_quanbuyingyong">全部应用</string>
     <string name="s_zhengzaijiazaiyingyong">正在加载应用…</string>
     <string name="s_meiyoupipeideyingyong">没有匹配的应用</string>
+    <string name="s_qiyongximashurufa">启用曦码输入法</string>
+    <string name="s_setup_enable_hint">点击下方按钮，在系统设置中打开「曦码输入法」开关，返回后会自动弹出输入法选择器</string>
+    <string name="s_setup_enabled_one_more_step">✓ 已启用，还差一步</string>
+    <string name="s_setup_pick_xime_hint">请在弹出的列表中选择「曦码输入法」</string>
+    <string name="s_xuanzeximashurufa">选择曦码输入法</string>
 </resources>

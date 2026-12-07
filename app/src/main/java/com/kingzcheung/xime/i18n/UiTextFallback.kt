@@ -1204,6 +1204,11 @@ internal object UiTextFallback {
         R.string.s_quanbuyingyong to "全部应用",
         R.string.s_zhengzaijiazaiyingyong to "正在加载应用…",
         R.string.s_meiyoupipeideyingyong to "没有匹配的应用",
+        R.string.s_qiyongximashurufa to "启用曦码输入法",
+        R.string.s_setup_enable_hint to "点击下方按钮，在系统设置中打开「曦码输入法」开关，返回后会自动弹出输入法选择器",
+        R.string.s_setup_enabled_one_more_step to "✓ 已启用，还差一步",
+        R.string.s_setup_pick_xime_hint to "请在弹出的列表中选择「曦码输入法」",
+        R.string.s_xuanzeximashurufa to "选择曦码输入法",
         )
     }
 

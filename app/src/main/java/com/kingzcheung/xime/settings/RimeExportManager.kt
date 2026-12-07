@@ -66,11 +66,15 @@ object RimeExportManager {
         context.startActivity(chooser)
     }
 
-    fun exportArchive(context: Context): Result<ExportResult> {
+    /** @param relativeDir MediaStore RELATIVE_PATH，须为 Download 或其子目录（见 [BackupTargetDir]）。 */
+    fun exportArchive(
+        context: Context,
+        relativeDir: String = Environment.DIRECTORY_DOWNLOADS,
+    ): Result<ExportResult> {
         try {
             val (fileName, tempZip) = buildArchiveToFile(context).getOrElse { return Result.failure(it) }
             val savedToDownloads = try {
-                saveToDownloads(context, tempZip, fileName)
+                saveToDownloads(context, tempZip, fileName, relativeDir)
             } finally {
                 tempZip.delete()
             }
@@ -203,13 +207,18 @@ object RimeExportManager {
         }
     }
 
-    private fun saveToDownloads(context: Context, zipFile: File, fileName: String): Boolean {
+    private fun saveToDownloads(
+        context: Context,
+        zipFile: File,
+        fileName: String,
+        relativeDir: String = Environment.DIRECTORY_DOWNLOADS,
+    ): Boolean {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                     put(MediaStore.Downloads.MIME_TYPE, "application/zip")
-                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.Downloads.RELATIVE_PATH, relativeDir)
                 }
                 val uri = context.contentResolver.insert(
                     MediaStore.Downloads.EXTERNAL_CONTENT_URI, values
@@ -221,7 +230,7 @@ object RimeExportManager {
                 true
             } else {
                 @Suppress("DEPRECATION")
-                val destDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                val destDir = File(Environment.getExternalStorageDirectory(), relativeDir)
                 if (!destDir.exists()) destDir.mkdirs()
                 val dest = File(destDir, fileName)
                 zipFile.copyTo(dest, overwrite = true)

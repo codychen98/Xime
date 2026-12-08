@@ -635,13 +635,14 @@ keyboard:
     candidate_font: ""
     comment_font: ""
   # ── fcitx5 经典 26 键布局（fork 默认）──
-  # 复刻 fcitx5-android TextKeyboard：行1 Q-P；行2 A-L 下滑 @ * + - = / # ( )；
+  # 复刻 fcitx5-android TextKeyboard：行1 Q-P；行2 A-L 下滑 @ * + - = / _ ( )；
   # 行3 shift + Z-M（下滑 ' : " ? ! ~ \）+ delete；行4 符号 逗号 空格 句号 回车
   # （中英切换在空格长按）。数字走「符号」面板的 1?#，不再常驻数字行。
   # 下滑符号显示在键帽底部（standard 模式），对应 fcitx5 的 AltText；
   # 字母键 swipe_up: { action: none } 关闭内置旧上滑默认表（q→1、a→! 等），键帽顶部不显示提示；
   # 字母键面恒显示大写（letter_case: upper，改 auto 则跟随 shift）；
-  # 中文标点仍由 rime ascii_punct 转换（键提交半角字符）。
+  # 拼音（qwerty）逗号/句号直接提交全角 ，。；英文（qwerty_en）仍为半角 , .。
+  # J 下滑/长按 fork 默认为 _（上游 fcitx5 为 #）。
 
   qwerty:
     # ── 按键布局模式（仅 26 键键盘支持；九键/笔画等其余键盘固定 standard，配置不生效）──
@@ -678,14 +679,14 @@ keyboard:
       o: { tap: "o", swipe_up: { action: none }, swipe_down: { action: commit, value: "9", composition: literal }, long_press: { action: commit, value: "9", composition: literal, bubble: false } }
       p: { tap: "p", swipe_up: { action: none }, swipe_down: { action: commit, value: "0", composition: literal }, long_press: { action: commit, value: "0", composition: literal, bubble: false } }
 
-      # ── 第二行：下滑上屏 fcitx5 符号 @ * + - = / # ( ) ──
+      # ── 第二行：下滑上屏符号 @ * + - = / _ ( )（J 为 fork 默认 _，上游 fcitx5 为 #）──
       a: { tap: "a", swipe_up: { action: none }, swipe_down: "@", long_press: { action: commit, value: "@", bubble: false } }
       s: { tap: "s", swipe_up: { action: none }, swipe_down: "*", long_press: { action: commit, value: "*", bubble: false } }
       d: { tap: "d", swipe_up: { action: none }, swipe_down: "+", long_press: { action: commit, value: "+", bubble: false } }
       f: { tap: "f", swipe_up: { action: none }, swipe_down: "-", long_press: { action: commit, value: "-", bubble: false } }
       g: { tap: "g", swipe_up: { action: none }, swipe_down: "=", long_press: { action: commit, value: "=", bubble: false } }
       h: { tap: "h", swipe_up: { action: none }, swipe_down: "/", long_press: { action: commit, value: "/", bubble: false } }
-      j: { tap: "j", swipe_up: { action: none }, swipe_down: "#", long_press: { action: commit, value: "#", bubble: false } }
+      j: { tap: "j", swipe_up: { action: none }, swipe_down: "_", long_press: { action: commit, value: "_", bubble: false } }
       k: { tap: "k", swipe_up: { action: none }, swipe_down: "(", long_press: { action: commit, value: "(", bubble: false } }
       l: { tap: "l", swipe_up: { action: none }, swipe_down: ")", long_press: { action: commit, value: ")", bubble: false } }
       # ── 第三行：下滑上屏 fcitx5 符号 ' : " ? ! ~ \ ──
@@ -703,8 +704,8 @@ keyboard:
       # ── 控制行功能键（fcitx5 宽度：符号/回车 0.15、逗号/句号 0.1、空格占满余宽）──
       # 符号：单击打开 fcitx5 风格符号选择器
       mode_change: { width: 1.5, tap: { label: "符号", action: command, value: symbol, bubble: false } }
-      # 逗号键（fcitx5 CommaKey，标点插件关闭：中文模式也上屏半角逗号；内置雾凇 ascii_punct reset: 1）
-      comma: { width: 1, tap: { label: ",", value: "," }, long_press: { display: "bubble", values: [{ action: commit, value: "," }, { action: commit, value: "." }] } }
+      # 逗号键（拼音模式直接提交全角 ，；长按气泡 ，。）
+      comma: { width: 1, tap: { label: "，", value: "，" }, long_press: { display: "bubble", values: [{ action: commit, value: "，" }, { action: commit, value: "。" }] } }
       # 空格键：单击上屏空格；长按气泡滑选 中/英、语音、选择输入法
       # 长按若想改为「重复空格」：long_press: { values: [ { action: repeat_space, value: 5 } ] }
       space:
@@ -716,18 +717,17 @@ keyboard:
             - { label: "中/英", action: toggle_ascii }
             - { label: "语音", action: voice }
             - { label: "选择输入法", action: command, value: show_ime_picker }
-      # 句号键（fcitx5 SymbolKey：独立于逗号，宽度 0.1；标点插件关闭，中英文一致上屏半角）
-      # 长按气泡滑选 . , ? !
+      # 句号键（拼音模式直接提交全角 。；长按气泡 。，？！）
       period:
         width: 1
-        tap: { label: ".", value: "." }
+        tap: { label: "。", value: "。" }
         long_press:
           display: bubble
           values:
-            - { action: commit, value: "." }
-            - { action: commit, value: "," }
-            - { action: commit, value: "?" }
-            - { action: commit, value: "!" }
+            - { action: commit, value: "。" }
+            - { action: commit, value: "，" }
+            - { action: commit, value: "？" }
+            - { action: commit, value: "！" }
       # 回车/发送：强调色随主题
       enter: { width: 1.5, background: accent }
   # 英文键盘布局（fcitx5 经典：与中文键盘同款行列与下滑符号，字母跟随 shift 大小写）
@@ -765,14 +765,14 @@ keyboard:
       i: { tap: "i", swipe_up: { action: none }, swipe_down: { action: commit, value: "8", composition: literal }, long_press: { action: commit, value: "8", composition: literal, bubble: false } }
       o: { tap: "o", swipe_up: { action: none }, swipe_down: { action: commit, value: "9", composition: literal }, long_press: { action: commit, value: "9", composition: literal, bubble: false } }
       p: { tap: "p", swipe_up: { action: none }, swipe_down: { action: commit, value: "0", composition: literal }, long_press: { action: commit, value: "0", composition: literal, bubble: false } }
-      # ── 第二行：下滑上屏 fcitx5 符号 @ * + - = / # ( ) ──
+      # ── 第二行：下滑上屏符号 @ * + - = / _ ( )（J 为 fork 默认 _，上游 fcitx5 为 #）──
       a: { tap: "a", swipe_up: { action: none }, swipe_down: "@", long_press: { action: commit, value: "@", bubble: false } }
       s: { tap: "s", swipe_up: { action: none }, swipe_down: "*", long_press: { action: commit, value: "*", bubble: false } }
       d: { tap: "d", swipe_up: { action: none }, swipe_down: "+", long_press: { action: commit, value: "+", bubble: false } }
       f: { tap: "f", swipe_up: { action: none }, swipe_down: "-", long_press: { action: commit, value: "-", bubble: false } }
       g: { tap: "g", swipe_up: { action: none }, swipe_down: "=", long_press: { action: commit, value: "=", bubble: false } }
       h: { tap: "h", swipe_up: { action: none }, swipe_down: "/", long_press: { action: commit, value: "/", bubble: false } }
-      j: { tap: "j", swipe_up: { action: none }, swipe_down: "#", long_press: { action: commit, value: "#", bubble: false } }
+      j: { tap: "j", swipe_up: { action: none }, swipe_down: "_", long_press: { action: commit, value: "_", bubble: false } }
       k: { tap: "k", swipe_up: { action: none }, swipe_down: "(", long_press: { action: commit, value: "(", bubble: false } }
       l: { tap: "l", swipe_up: { action: none }, swipe_down: ")", long_press: { action: commit, value: ")", bubble: false } }
       # ── 第三行：下滑上屏 fcitx5 符号 ' : " ? ! ~ \ ──
@@ -789,7 +789,7 @@ keyboard:
       delete: { width: 1.5, tap: { action: delete }, long_press: { values: [ { action: delete, label: "删除" } ] }, swipe_up: { action: clear_all, label: "上滑清空" }, swipe_down: { action: undo_clear, label: "下滑撤回" }, swipe_left: { action: command, value: clear_composition }, swipe_right: { action: command, value: clear_composition } }
       # 符号：单击打开 fcitx5 风格符号选择器
       mode_change: { width: 1.5, tap: { label: "符号", action: command, value: symbol, bubble: false } }
-      # 逗号键（fcitx5 CommaKey：提交半角逗号）
+      # 逗号键（英文模式半角 ,）
       comma: { width: 1, tap: { label: ",", value: "," }, long_press: { display: "bubble", values: [{ action: commit, value: "," }, { action: commit, value: "." }] } }
       # 空格键：单击上屏空格；长按气泡滑选 中/英、语音、选择输入法
       # 长按若想改为「重复空格」：long_press: { values: [ { action: repeat_space, value: 5 } ] }

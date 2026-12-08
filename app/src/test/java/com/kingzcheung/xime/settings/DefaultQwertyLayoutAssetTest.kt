@@ -65,7 +65,7 @@ class DefaultQwertyLayoutAssetTest {
         )
         val rowSymbols = listOf(
             "a" to "@", "s" to "*", "d" to "+", "f" to "-", "g" to "=",
-            "h" to "/", "j" to "#", "k" to "(", "l" to ")",
+            "h" to "/", "j" to "_", "k" to "(", "l" to ")",
             "z" to "'", "x" to ":", "c" to "\"", "v" to "?", "b" to "!",
             "n" to "~", "m" to "\\",
         )
@@ -88,6 +88,21 @@ class DefaultQwertyLayoutAssetTest {
                 assertFalse("$section/$k", lp.bubble)
             }
         }
+    }
+
+    @Test
+    fun `拼音逗号句号全角 英文半角`() {
+        val yaml = ximeYamlText()
+        val zh = KeysConfigHelper.parseKeyboardYamlSection(yaml, "qwerty")!!
+        assertEquals("，", zh["comma"]!!.tap!!.label)
+        assertEquals("，", zh["comma"]!!.tap!!.value)
+        assertEquals("。", zh["period"]!!.tap!!.label)
+        assertEquals("。", zh["period"]!!.tap!!.value)
+        val en = KeysConfigHelper.parseKeyboardYamlSection(yaml, "qwerty_en")!!
+        assertEquals(",", en["comma"]!!.tap!!.label)
+        assertEquals(",", en["comma"]!!.tap!!.value)
+        assertEquals(".", en["period"]!!.tap!!.label)
+        assertEquals(".", en["period"]!!.tap!!.value)
     }
 
     @Test

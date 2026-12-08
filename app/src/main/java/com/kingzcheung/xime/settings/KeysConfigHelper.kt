@@ -2801,8 +2801,10 @@ object KeysConfigHelper {
     
     fun getSwipeDownEnglishText(key: String, isAsciiMode: Boolean = false): String? {
         val configMap = if (isAsciiMode) _keyGestureConfigEn.value else _keyGestureConfig.value
-        val fromYaml = configMap[key.lowercase()]?.swipeDown?.label
-        if (fromYaml != null && fromYaml.isNotEmpty()) return fromYaml
+        val swipe = configMap[key.lowercase()]?.swipeDown
+        val fromYaml = swipe?.label?.takeIf { it.isNotEmpty() }
+            ?: swipe?.value?.takeIf { it.isNotEmpty() }
+        if (fromYaml != null) return fromYaml
         return config.swipeDownEnglish[key.lowercase()]
     }
 

@@ -1800,7 +1800,9 @@ fun KeyboardRowWithConfig(
             val swipeUpText = if (swipeUpBubble) rawSwipeUpLabel else null
             val swipeUpCommitValue = KeysConfigHelper.getSwipeUpCommitValue(key, isAsciiMode)
             val swipeDownRaw = KeysConfigHelper.getKeyGesture(key, isAsciiMode)?.swipeDown
+            // 对象写法常只设 value（如 Q-P 数字字面提交），键面提示用 label，空则回退 value
             val swipeDownLabel = swipeDownRaw?.label?.takeIf { it.isNotEmpty() }
+                ?: swipeDownRaw?.value?.takeIf { it.isNotEmpty() }
             val swipeDownAction = swipeDownRaw?.action
             val swipeDownValue = swipeDownRaw?.value
             val swipeDownDisplay = swipeDownRaw?.display ?: DisplayMode.BOTH

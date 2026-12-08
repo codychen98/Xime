@@ -47,6 +47,9 @@ class DefaultQwertyLayoutAssetTest {
                 val swipe = keys[k]?.swipeDown ?: error("$section/$k 缺少下滑")
                 assertEquals("$section/$k swipe_down", GestureAction.COMMIT_LITERAL_DIGIT, swipe.action)
                 assertEquals("$section/$k swipe_down", digit, swipe.value)
+                // 对象写法 label 可空；键面提示回退 value（与 KeyboardLayout 一致）
+                val face = swipe.label.ifEmpty { swipe.value }
+                assertEquals("$section/$k face", digit, face)
             }
             assertEquals("@", keys["a"]?.swipeDown?.value)
             assertEquals("'", keys["z"]?.swipeDown?.value)

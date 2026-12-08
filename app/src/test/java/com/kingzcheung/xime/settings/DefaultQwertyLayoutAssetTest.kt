@@ -32,15 +32,21 @@ class DefaultQwertyLayoutAssetTest {
     }
 
     @Test
-    fun `字母第一行无下滑数字 第二三行保留下滑符号`() {
+    fun `字母第一行下滑数字字面 第二三行保留下滑符号 无常驻数字行`() {
         val yaml = ximeYamlText()
+        val qpDigits = listOf(
+            "q" to "1", "w" to "2", "e" to "3", "r" to "4", "t" to "5",
+            "y" to "6", "u" to "7", "i" to "8", "o" to "9", "p" to "0",
+        )
         for (section in sections) {
             val keys = KeysConfigHelper.parseKeyboardYamlSection(yaml, section)!!
             for (d in listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")) {
                 assertNull("$section 不应有常驻数字键 $d", keys[d])
             }
-            for (k in listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p")) {
-                assertNull("$section/$k 不应有下滑", keys[k]?.swipeDown)
+            for ((k, digit) in qpDigits) {
+                val swipe = keys[k]?.swipeDown ?: error("$section/$k 缺少下滑")
+                assertEquals("$section/$k swipe_down", GestureAction.COMMIT_LITERAL_DIGIT, swipe.action)
+                assertEquals("$section/$k swipe_down", digit, swipe.value)
             }
             assertEquals("@", keys["a"]?.swipeDown?.value)
             assertEquals("'", keys["z"]?.swipeDown?.value)

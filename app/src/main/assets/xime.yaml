@@ -665,18 +665,17 @@ keyboard:
         # 控制行：符号 逗号 空格 句号 回车
         - [mode_change, comma, space, period, enter]
     keys:
-      # ── 字母第一行（Q-P）──
-      # long_press 顺序：小写 → 大写 → 带变音符号的相似字母
-      q: { tap: "q", swipe_up: { action: none }, long_press: { action: commit, value: "1", composition: literal, bubble: false } }
-      w: { tap: "w", swipe_up: { action: none }, long_press: { action: commit, value: "2", composition: literal, bubble: false } }
-      e: { tap: "e", swipe_up: { action: none }, long_press: { action: commit, value: "3", composition: literal, bubble: false } }
-      r: { tap: "r", swipe_up: { action: none }, long_press: { action: commit, value: "4", composition: literal, bubble: false } }
-      t: { tap: "t", swipe_up: { action: none }, long_press: { action: commit, value: "5", composition: literal, bubble: false } }
-      y: { tap: "y", swipe_up: { action: none }, long_press: { action: commit, value: "6", composition: literal, bubble: false } }
-      u: { tap: "u", swipe_up: { action: none }, long_press: { action: commit, value: "7", composition: literal, bubble: false } }
-      i: { tap: "i", swipe_up: { action: none }, long_press: { action: commit, value: "8", composition: literal, bubble: false } }
-      o: { tap: "o", swipe_up: { action: none }, long_press: { action: commit, value: "9", composition: literal, bubble: false } }
-      p: { tap: "p", swipe_up: { action: none }, long_press: { action: commit, value: "0", composition: literal, bubble: false } }
+      # ── 字母第一行（Q-P）：下滑/长按上屏数字（字面，避免组字时选候选）；键面显示数字提示 ──
+      q: { tap: "q", swipe_up: { action: none }, swipe_down: { action: commit, value: "1", composition: literal }, long_press: { action: commit, value: "1", composition: literal, bubble: false } }
+      w: { tap: "w", swipe_up: { action: none }, swipe_down: { action: commit, value: "2", composition: literal }, long_press: { action: commit, value: "2", composition: literal, bubble: false } }
+      e: { tap: "e", swipe_up: { action: none }, swipe_down: { action: commit, value: "3", composition: literal }, long_press: { action: commit, value: "3", composition: literal, bubble: false } }
+      r: { tap: "r", swipe_up: { action: none }, swipe_down: { action: commit, value: "4", composition: literal }, long_press: { action: commit, value: "4", composition: literal, bubble: false } }
+      t: { tap: "t", swipe_up: { action: none }, swipe_down: { action: commit, value: "5", composition: literal }, long_press: { action: commit, value: "5", composition: literal, bubble: false } }
+      y: { tap: "y", swipe_up: { action: none }, swipe_down: { action: commit, value: "6", composition: literal }, long_press: { action: commit, value: "6", composition: literal, bubble: false } }
+      u: { tap: "u", swipe_up: { action: none }, swipe_down: { action: commit, value: "7", composition: literal }, long_press: { action: commit, value: "7", composition: literal, bubble: false } }
+      i: { tap: "i", swipe_up: { action: none }, swipe_down: { action: commit, value: "8", composition: literal }, long_press: { action: commit, value: "8", composition: literal, bubble: false } }
+      o: { tap: "o", swipe_up: { action: none }, swipe_down: { action: commit, value: "9", composition: literal }, long_press: { action: commit, value: "9", composition: literal, bubble: false } }
+      p: { tap: "p", swipe_up: { action: none }, swipe_down: { action: commit, value: "0", composition: literal }, long_press: { action: commit, value: "0", composition: literal, bubble: false } }
 
       # ── 第二行：下滑上屏 fcitx5 符号 @ * + - = / # ( ) ──
       a: { tap: "a", swipe_up: { action: none }, swipe_down: "@", long_press: { action: commit, value: "@", bubble: false } }
@@ -754,17 +753,17 @@ keyboard:
         # 控制行：符号 逗号 空格 句号 回车
         - [mode_change, comma, space, period, enter]
     keys:
-      # ── 字母第一行（Q-P）──
-      q: { tap: "q", swipe_up: { action: none }, long_press: { action: commit, value: "1", composition: literal, bubble: false } }
-      w: { tap: "w", swipe_up: { action: none }, long_press: { action: commit, value: "2", composition: literal, bubble: false } }
-      e: { tap: "e", swipe_up: { action: none }, long_press: { action: commit, value: "3", composition: literal, bubble: false } }
-      r: { tap: "r", swipe_up: { action: none }, long_press: { action: commit, value: "4", composition: literal, bubble: false } }
-      t: { tap: "t", swipe_up: { action: none }, long_press: { action: commit, value: "5", composition: literal, bubble: false } }
-      y: { tap: "y", swipe_up: { action: none }, long_press: { action: commit, value: "6", composition: literal, bubble: false } }
-      u: { tap: "u", swipe_up: { action: none }, long_press: { action: commit, value: "7", composition: literal, bubble: false } }
-      i: { tap: "i", swipe_up: { action: none }, long_press: { action: commit, value: "8", composition: literal, bubble: false } }
-      o: { tap: "o", swipe_up: { action: none }, long_press: { action: commit, value: "9", composition: literal, bubble: false } }
-      p: { tap: "p", swipe_up: { action: none }, long_press: { action: commit, value: "0", composition: literal, bubble: false } }
+      # ── 字母第一行（Q-P）：下滑/长按上屏数字（字面）；键面显示数字提示 ──
+      q: { tap: "q", swipe_up: { action: none }, swipe_down: { action: commit, value: "1", composition: literal }, long_press: { action: commit, value: "1", composition: literal, bubble: false } }
+      w: { tap: "w", swipe_up: { action: none }, swipe_down: { action: commit, value: "2", composition: literal }, long_press: { action: commit, value: "2", composition: literal, bubble: false } }
+      e: { tap: "e", swipe_up: { action: none }, swipe_down: { action: commit, value: "3", composition: literal }, long_press: { action: commit, value: "3", composition: literal, bubble: false } }
+      r: { tap: "r", swipe_up: { action: none }, swipe_down: { action: commit, value: "4", composition: literal }, long_press: { action: commit, value: "4", composition: literal, bubble: false } }
+      t: { tap: "t", swipe_up: { action: none }, swipe_down: { action: commit, value: "5", composition: literal }, long_press: { action: commit, value: "5", composition: literal, bubble: false } }
+      y: { tap: "y", swipe_up: { action: none }, swipe_down: { action: commit, value: "6", composition: literal }, long_press: { action: commit, value: "6", composition: literal, bubble: false } }
+      u: { tap: "u", swipe_up: { action: none }, swipe_down: { action: commit, value: "7", composition: literal }, long_press: { action: commit, value: "7", composition: literal, bubble: false } }
+      i: { tap: "i", swipe_up: { action: none }, swipe_down: { action: commit, value: "8", composition: literal }, long_press: { action: commit, value: "8", composition: literal, bubble: false } }
+      o: { tap: "o", swipe_up: { action: none }, swipe_down: { action: commit, value: "9", composition: literal }, long_press: { action: commit, value: "9", composition: literal, bubble: false } }
+      p: { tap: "p", swipe_up: { action: none }, swipe_down: { action: commit, value: "0", composition: literal }, long_press: { action: commit, value: "0", composition: literal, bubble: false } }
       # ── 第二行：下滑上屏 fcitx5 符号 @ * + - = / # ( ) ──
       a: { tap: "a", swipe_up: { action: none }, swipe_down: "@", long_press: { action: commit, value: "@", bubble: false } }
       s: { tap: "s", swipe_up: { action: none }, swipe_down: "*", long_press: { action: commit, value: "*", bubble: false } }

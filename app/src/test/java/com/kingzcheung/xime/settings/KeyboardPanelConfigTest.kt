@@ -299,9 +299,9 @@ class KeyboardPanelConfigTest {
         // 九键 / 笔画同样合并到设备档（平板键面内衬 4/6dp），与 26 键、面板同一档
         assertEquals(4f to 6f, tablet.spacingFor("t9"))
         assertEquals(4f to 6f, tablet.spacingFor("stroke"))
-        // 手机档：数字/九键仍用原面板间距；符号面板与 26 键同档（fcitx 缝）；笔画保持原间距
+        // 手机档：数字/九键仍用原面板间距；符号面板与 26 键同档（fcitx5 ThemePrefs 3/7）；笔画保持原间距
         assertEquals(3.5f to 4f, keyConfig.spacingFor("number"))
-        assertEquals(6f to 8f, keyConfig.spacingFor("symbol"))
+        assertEquals(3f to 7f, keyConfig.spacingFor("symbol"))
         assertEquals(3.5f to 4f, keyConfig.spacingFor("t9"))
         assertEquals(2f to 2f, keyConfig.spacingFor("stroke"))
     }
@@ -332,12 +332,12 @@ class KeyboardPanelConfigTest {
         assertEquals(10, config.cornerRadiusFor("symbol"))
         assertEquals(8, config.cornerRadiusFor("number"))
         assertEquals(6, KeysConfigHelper.applyTabletKeyOverrides(config).cornerRadiusFor("number"))
-        // 内置资产：面板没有键盘级圆角覆盖，取值 = 全局 8dp（fcitx 缝；渲染层的「平板大键面档」默认
+        // 内置资产：面板没有键盘级圆角覆盖，取值 = 全局 4dp（fcitx5 keyRadius；渲染层的「平板大键面档」默认
         // 由 keyCornerRadiusFor 统一决定，见 KeyCornerRadiusTest）
         val builtIn = KeysConfigHelper.parseKeyboardKeyYamlText(assetXimeYaml()) ?: error("内置 key 配置解析失败")
-        assertEquals(8, builtIn.cornerRadiusFor("number"))
-        assertEquals(8, builtIn.cornerRadiusFor("symbol"))
-        assertEquals(8, KeysConfigHelper.applyTabletKeyOverrides(builtIn).cornerRadiusFor("symbol"))
+        assertEquals(4, builtIn.cornerRadiusFor("number"))
+        assertEquals(4, builtIn.cornerRadiusFor("symbol"))
+        assertEquals(4, KeysConfigHelper.applyTabletKeyOverrides(builtIn).cornerRadiusFor("symbol"))
     }
 
     @Test

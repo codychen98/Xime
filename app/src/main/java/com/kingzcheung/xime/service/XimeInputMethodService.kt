@@ -1759,7 +1759,7 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                         associationCandidates = cand.associationCandidates,
                         isShowingRecentClipboard = cand.isShowingRecentClipboard,
                         hasNextPage = cand.hasNextPage,
-                        isCalculatorActive = state.isCalculatorMode,
+                        isCalculatorActive = calculatorEngine.isActive(),
                         preeditCaretPos = cand.preeditCaretPos,
                     )
                     candidateBarExtraHeightDp(

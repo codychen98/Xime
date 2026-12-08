@@ -98,3 +98,19 @@ sealed interface CandidateBarState {
         }
     }
 }
+
+/** 是否需要候选/建议内容行（工具栏之上）。与 [CandidateBar] 布局判定一致。 */
+fun candidateBarShowsContentRow(
+    state: CandidateBarState,
+    hasInlineSuggestions: Boolean,
+): Boolean = state !is CandidateBarState.Idle || hasInlineSuggestions
+
+/**
+ * 双行栏相对空闲单行多出的高度（dp）。
+ * 加到 IME 窗口与 [keyboardHeightDp] 上，避免双行从固定预算里挤占按键区。
+ */
+fun candidateBarExtraHeightDp(
+    showContentRow: Boolean,
+    isVoiceSticky: Boolean,
+    rowHeightDp: Int = 44,
+): Int = if (!isVoiceSticky && showContentRow) rowHeightDp else 0

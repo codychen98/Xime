@@ -29,14 +29,6 @@
 
 单页启用流程，启用后自动弹出系统输入法选择器。
 
-### 工具栏常驻
-
-有候选时工具栏仍保留在底行，不再被候选行顶掉。
-
-<p align="center">
-  <img src="docs/fork/toolbar_with_candidates.png" width="360">
-</p>
-
 ### 剪贴板编辑（对齐 fcitx5-android）
 
 剪贴板面板长按条目可「编辑」：贴顶多行编辑页，保留换行；可保存回剪贴板历史或复制到系统剪贴板。移植自 [fcitx5-android](https://github.com/fcitx5-android/fcitx5-android) 的 `ClipboardEditActivity`。

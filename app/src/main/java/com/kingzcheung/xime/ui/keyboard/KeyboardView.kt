@@ -384,6 +384,7 @@ fun KeyboardView(
                         } else {
                             emptyList()
                         },
+                        pendingEnglishText = cs.pendingEnglishText,
                     )
                 }
             }

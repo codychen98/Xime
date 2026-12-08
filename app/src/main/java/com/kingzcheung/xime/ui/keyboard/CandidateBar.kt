@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -173,12 +174,16 @@ fun CandidateBar(
     val spacingPx = with(density) { 4.dp.toPx() }
 
     val screenWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    // 剪贴板建议条下工具栏行的宽度上限：非 weighted 子项先于 weight(1f) 的候选
+    // LazyRow 参与测量，不封顶的话按钮一多会把候选区挤到零宽。40% 屏宽放得下常用
+    // 按钮，超出部分依赖该行自身的 horizontalScroll 滚动查看。
+    val toolbarMaxWidth = with(density) { (screenWidthPx * 0.4f).toDp() }
     val rowPaddingPx = with(density) { 16.dp.toPx() }
-    // 内容行右侧只留「清空/更多」；收起按钮在下方工具栏行，不占候选宽度。
     val rightSidePx = with(density) {
         val moreBtn = if (callbacks.onShowMoreCandidates != null) 38.dp.toPx() else 0f
         val clearBtn = if (callbacks.onClearAssociation != null) 38.dp.toPx() else 0f
-        rowPaddingPx + maxOf(moreBtn, clearBtn) + 8.dp.toPx()
+        val hideBtn = if (callbacks.onHideKeyboard != null) 28.dp.toPx() else 0f
+        rowPaddingPx + maxOf(moreBtn, clearBtn) + hideBtn + 8.dp.toPx()
     }
 
     // 候选行滚动状态：需在 state 分支前声明——ChineseCandidates 的 hasAnyMore
@@ -192,6 +197,7 @@ fun CandidateBar(
     val displayImages: List<ClipboardItem?>
     val hasAnyMore: Boolean
     val showInputTextRow: Boolean
+    val showLeftIcon: Boolean
 
     when (val s = state) {
         is CandidateBarState.Idle -> {
@@ -200,6 +206,7 @@ fun CandidateBar(
             displayComments = emptyList()
             displayImages = emptyList()
             hasAnyMore = false
+            showLeftIcon = true
         }
         is CandidateBarState.ChineseCandidates -> {
             val taken = s.candidates.take(20)
@@ -209,6 +216,7 @@ fun CandidateBar(
             displayImages = emptyList()
 
             hasAnyMore = s.hasMore || candidateListState.canScrollForward
+            showLeftIcon = false
             displayAssociation = remember(s.associationCandidates, taken, s.inputText, textMeasurer) {
                 if (taken.isEmpty()) {
                     s.associationCandidates.take(PredictionManager.MAX_ASSOCIATION_COUNT)
@@ -245,6 +253,7 @@ fun CandidateBar(
             displayCandidates = emptyList()
             displayAssociation = s.candidates.take(PredictionManager.MAX_ASSOCIATION_COUNT)
             hasAnyMore = s.hasMore
+            showLeftIcon = false
             displayComments = s.comments
             displayImages = emptyList()
         }
@@ -253,6 +262,7 @@ fun CandidateBar(
             displayComments = s.comments
             displayAssociation = emptyList()
             hasAnyMore = false
+            showLeftIcon = false
             displayImages = emptyList()
         }
         is CandidateBarState.ClipboardDisplay -> {
@@ -262,12 +272,14 @@ fun CandidateBar(
             displayComments = emptyList()
             displayAssociation = emptyList()
             hasAnyMore = false
+            showLeftIcon = true
         }
         is CandidateBarState.Calculator -> {
             displayCandidates = s.candidates.take(20)
             displayComments = s.comments
             displayAssociation = emptyList()
             hasAnyMore = false
+            showLeftIcon = false
             displayImages = emptyList()
         }
     }
@@ -286,20 +298,13 @@ fun CandidateBar(
     val preeditBubbleCaret = chineseState?.preeditCaretPos ?: -1
     val showPreeditBubble = showInputTextRow && preeditBubbleText.isNotEmpty() && !showInputBoxStyle
 
-    // 有候选/建议时画内容行；空闲也预留同等高度，避免 IME 窗口随内容显隐伸缩。
-    val showContentRow = candidateBarShowsContentRow(state, inlineSuggestions.isNotEmpty())
-    val barHeight = when {
-        isVoiceSticky -> IconButtonRowHeight
-        else -> IconButtonRowHeight * 2
-    }
-
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(barHeight)
+            .height(IconButtonRowHeight)
             .background(visuals.backgroundColor)
             .padding(horizontal = horizontalPadding),
-        verticalArrangement = Arrangement.Top
+        verticalArrangement = Arrangement.Center
     ) {
         // 编码气泡：独立小窗（Popup）渲染，绘制在候选栏上沿之外。
         // 输入法窗口按键盘高度裁剪（窗口一放大，窗口背景模糊就会糊到键盘上方），
@@ -357,131 +362,147 @@ fun CandidateBar(
             return@Column
         }
 
-        if (showContentRow) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IconButtonRowHeight),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (state is CandidateBarState.ClipboardDisplay) {
-                    Row(
-                        modifier = Modifier.padding(end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ContentCopy,
-                            contentDescription = tr(R.string.s_jianqieban),
-                            tint = visuals.accentColor,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+        // 编码显示在候选栏顶部的独立气泡里，栏内不保留布局空间——
+        // 打字态与联想态的候选行共用同一垂直位置。
 
-                if (inlineSuggestions.isNotEmpty()) {
-                    BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                        // 建议宽度不超过本行实际分到的栏宽（独占候选栏时仍为 180dp）：
-                        // 与候选/剪贴板同显时本行只有一半栏宽，固定 180dp 会越界——
-                        // InlineContentView 是独立 surface 渲染，clipToBounds 裁不住，
-                        // 越界部分会压到右侧候选上（issue #1136）。
-                        val suggestionWidth = minOf(maxWidth, 180.dp)
-                        LazyRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clipToBounds(),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (showLeftIcon) {
+                when (state) {
+                    is CandidateBarState.Idle -> {
+                        if (page is KeyboardPage.Overlay && page.route is OverlayRoute.SchemaList && callbacks.onBack != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(IconButtonSize)
+                                    .clip(CircleShape)
+                                    .background(iconButtonContainer)
+                                    .clickable { callbacks.onBack() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = tr(R.string.s_fanhuicaidan),
+                                    tint = visuals.accentColor,
+                                    modifier = Modifier.size(IconButtonGlyphSize)
+                                )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(IconButtonSize)
+                                    .clip(CircleShape)
+                                    .background(iconButtonContainer)
+                                    .clickable { callbacks.onLogoClick?.invoke() },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = if (visuals.isDarkTheme) R.drawable.logo_dark else R.drawable.logo),
+                                    contentDescription = tr(R.string.s_xima_logo),
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(IconButtonGlyphSize)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    is CandidateBarState.ClipboardDisplay -> {
+                        Row(
+                            modifier = Modifier.padding(end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            itemsIndexed(inlineSuggestions, key = { index, _ -> index }) { _, suggestion ->
-                                Box(modifier = Modifier.fillMaxHeight()) {
-                                    InlineSuggestionView(
-                                        suggestion = suggestion,
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .width(suggestionWidth),
-                                    )
-                                    InlineSuggestionDivider(
-                                        modifier = Modifier.align(Alignment.CenterEnd),
-                                        color = visuals.dividerColor,
-                                    )
-                                }
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = tr(R.string.s_jianqieban),
+                                tint = visuals.accentColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    else -> {}
+                }
+            }
+
+            if (inlineSuggestions.isNotEmpty()) {
+                BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                    // 建议宽度不超过本行实际分到的栏宽（独占候选栏时仍为 180dp）：
+                    // 与候选/剪贴板同显时本行只有一半栏宽，固定 180dp 会越界——
+                    // InlineContentView 是独立 surface 渲染，clipToBounds 裁不住，
+                    // 越界部分会压到右侧候选上（issue #1136）。
+                    val suggestionWidth = minOf(maxWidth, 180.dp)
+                    LazyRow(
+                        // 占满配额：内容少时建议靠左、右侧留白到收起按钮（收起按钮
+                        // 因此固定最右）；内容超出配额时占满并可横向滑动查看后续建议；
+                        // clipToBounds：滑动时滑出边界的建议裁剪掉，避免与左侧 logo 重叠
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clipToBounds(),
+                    ) {
+                        itemsIndexed(inlineSuggestions, key = { index, _ -> index }) { _, suggestion ->
+                            Box(modifier = Modifier.fillMaxHeight()) {
+                                InlineSuggestionView(
+                                    suggestion = suggestion,
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .width(suggestionWidth),
+                                )
+                                // 每条尾部 1dp 分隔线：条目之间为间隔，最后一条的尾线
+                                // 同时充当与候选词区的分界（与旧平铺布局视觉一致）
+                                InlineSuggestionDivider(
+                                    modifier = Modifier.align(Alignment.CenterEnd),
+                                    color = visuals.dividerColor,
+                                )
                             }
                         }
                     }
                 }
+            }
 
-                LazyRow(
-                    modifier = Modifier.weight(1f),
-                    state = candidateListState,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    itemsIndexed(displayCandidates, key = { index, _ -> index }) { index, candidate ->
-                        val imageItem = displayImages.getOrNull(index)
-                        if (imageItem != null) {
-                            ClipboardImageCandidateItem(
-                                file = clipboardImageFileOf?.invoke(imageItem),
-                                isSelected = index == 0,
-                                onClick = { callbacks.onCandidateSelect(index) },
-                                onLongClick = if (callbacks.onCandidateLongPress != null) {
-                                    { callbacks.onCandidateLongPress(index) }
-                                } else null,
-                                containerColor = visuals.textColor.copy(alpha = 0.10f),
-                                textColor = visuals.textColor,
-                                accentColor = visuals.accentColor,
-                                dividerColor = visuals.dividerColor,
-                                selectedBackgroundColor = visuals.selectedBackgroundColor,
-                                fontSize = candidateTextSize.sp,
-                                fontFamily = candidateFontFamily,
-                            )
-                        } else {
-                            CandidateItem(
-                                text = candidate,
-                                index = index,
-                                onClick = { callbacks.onCandidateSelect(index) },
-                                onLongClick = if (callbacks.onCandidateLongPress != null) {
-                                    { callbacks.onCandidateLongPress(index) }
-                                } else null,
-                                textColor = visuals.textColor,
-                                comment = if (showComments) {
-                                    when (val s = state) {
-                                        is CandidateBarState.ChineseCandidates -> s.comments.getOrElse(index) { "" }
-                                        is CandidateBarState.EnglishCandidates -> s.comments.getOrElse(index) { "" }
-                                        else -> ""
-                                    }
-                                } else "",
-                                isSelected = index == 0,
-                                accentColor = visuals.accentColor,
-                                selectedTextColor = visuals.selectedTextColor,
-                                selectedBackgroundColor = visuals.selectedBackgroundColor,
-                                fontSize = candidateTextSize.sp,
-                                candidateFontFamily = candidateFontFamily,
-                                commentFontFamily = commentFontFamily
-                            )
-                        }
-                    }
-
-                    // 仅当左侧存在打字候选时才需要分隔线；纯联想态（无打字候选）下
-                    // 该竖线会孤悬列表最左缘，属多余元素。
-                    if (displayCandidates.isNotEmpty() && displayAssociation.isNotEmpty()) {
-                        item(key = "divider") {
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(20.dp)
-                                    .background(visuals.dividerColor.copy(alpha = 0.5f))
-                                    .padding(horizontal = 4.dp)
-                            )
-                        }
-                    }
-
-                    itemsIndexed(displayAssociation, key = { index, _ -> "assoc-$index" }) { index, candidate ->
-                        val assocState = state as? CandidateBarState.AssociationOnly
+            LazyRow(
+                modifier = if (state is CandidateBarState.Idle) Modifier else Modifier.weight(1f),
+                state = candidateListState,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                // 图片候选芯片比文字候选高：居中对齐，避免同排文字候选被顶到上沿
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                itemsIndexed(displayCandidates, key = { index, _ -> index }) { index, candidate ->
+                    val imageItem = displayImages.getOrNull(index)
+                    if (imageItem != null) {
+                        // 图片候选：Gboard 风格芯片（圆角矩形底 + 圆形缩略图 + "图片"）
+                        ClipboardImageCandidateItem(
+                            file = clipboardImageFileOf?.invoke(imageItem),
+                            isSelected = index == 0,
+                            onClick = { callbacks.onCandidateSelect(index) },
+                            onLongClick = if (callbacks.onCandidateLongPress != null) {
+                                { callbacks.onCandidateLongPress(index) }
+                            } else null,
+                            containerColor = visuals.textColor.copy(alpha = 0.10f),
+                            textColor = visuals.textColor,
+                            accentColor = visuals.accentColor,
+                            dividerColor = visuals.dividerColor,
+                            selectedBackgroundColor = visuals.selectedBackgroundColor,
+                            fontSize = candidateTextSize.sp,
+                            fontFamily = candidateFontFamily,
+                        )
+                    } else {
                         CandidateItem(
                             text = candidate,
-                            index = -1,
-                            onClick = { callbacks.onAssociationSelect?.invoke(index) },
+                            index = index,
+                            onClick = { callbacks.onCandidateSelect(index) },
+                            onLongClick = if (callbacks.onCandidateLongPress != null) {
+                                { callbacks.onCandidateLongPress(index) }
+                            } else null,
                             textColor = visuals.textColor,
-                            comment = displayComments.getOrElse(index) { "" },
-                            isSelected = assocState?.highlightIndex == index,
+                            comment = if (showComments) {
+                                when (val s = state) {
+                                    is CandidateBarState.ChineseCandidates -> s.comments.getOrElse(index) { "" }
+                                    is CandidateBarState.EnglishCandidates -> s.comments.getOrElse(index) { "" }
+                                    else -> ""
+                                }
+                            } else "",
+                            isSelected = index == 0,
                             accentColor = visuals.accentColor,
                             selectedTextColor = visuals.selectedTextColor,
                             selectedBackgroundColor = visuals.selectedBackgroundColor,
@@ -492,175 +513,182 @@ fun CandidateBar(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                when {
-                    candidatePageExpanded -> {
-                        if (callbacks.onBack != null) {
-                            Box(
-                                modifier = Modifier
-                                    .size(IconButtonSize)
-                                    .clip(CircleShape)
-                                    .background(iconButtonContainer)
-                                    .clickable { callbacks.onBack() },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowUp,
-                                    contentDescription = tr(R.string.s_fanhuijianpan),
-                                    tint = visuals.accentColor,
-                                    modifier = Modifier.size(IconButtonGlyphSize)
-                                )
-                            }
-                        }
-                    }
-                    displayAssociation.isNotEmpty() && callbacks.onClearAssociation != null -> {
-                        val clearInteractionSource = remember { MutableInteractionSource() }
-                        val isClearPressed by clearInteractionSource.collectIsPressedAsState()
-
-                        Spacer(modifier = Modifier.width(4.dp))
+                // 仅当左侧存在打字候选时才需要分隔线；纯联想态（无打字候选）下
+                // 该竖线会孤悬列表最左缘，属多余元素。
+                // 注意：分隔线在条件内，联想词 items 必须在条件外——纯联想态
+                // displayCandidates 为空，若一并包进条件会导致联想词整个不渲染。
+                if (displayCandidates.isNotEmpty() && displayAssociation.isNotEmpty()) {
+                    item(key = "divider") {
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
-                                .height(28.dp)
-                                .background(visuals.dividerColor).padding(end = 1.dp)
+                                .height(20.dp)
+                                .background(visuals.dividerColor.copy(alpha = 0.5f))
+                                .padding(horizontal = 4.dp)
                         )
-                        Box(
-                            modifier = Modifier
-                                .width(30.dp)
-                                .height(24.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isClearPressed) (if (visuals.isDarkTheme) Color.White.copy(alpha = 0.15f) else Color.Black.copy(
-                                        alpha = 0.1f
-                                    ))
-                                    else Color.Transparent
-                                )
-                                .clickable(
-                                    interactionSource = clearInteractionSource,
-                                    indication = null,
-                                    onClick = { callbacks.onClearAssociation() }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = tr(R.string.s_qingkong),
-                                color = if (isClearPressed) visuals.textColor.copy(alpha = 0.6f) else visuals.textColor,
-                                fontSize = 11.sp
-                            )
-                        }
                     }
-                    hasAnyMore && callbacks.onShowMoreCandidates != null -> {
-                        val moreInteractionSource = remember { MutableInteractionSource() }
-                        val isMorePressed by moreInteractionSource.collectIsPressedAsState()
+                }
+
+                itemsIndexed(displayAssociation, key = { index, _ -> "assoc-$index" }) { index, candidate ->
+                    val assocState = state as? CandidateBarState.AssociationOnly
+                    CandidateItem(
+                        text = candidate,
+                        index = -1,
+                        onClick = { callbacks.onAssociationSelect?.invoke(index) },
+                        textColor = visuals.textColor,
+                        comment = displayComments.getOrElse(index) { "" },
+                        isSelected = assocState?.highlightIndex == index,
+                        accentColor = visuals.accentColor,
+                        selectedTextColor = visuals.selectedTextColor,
+                        selectedBackgroundColor = visuals.selectedBackgroundColor,
+                        fontSize = candidateTextSize.sp,
+                        candidateFontFamily = candidateFontFamily,
+                        commentFontFamily = commentFontFamily
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            when {
+                state is CandidateBarState.Idle -> {
+                    // 显示内联建议时隐藏工具栏按钮区，把宽度让给建议；logo 与
+                    // 收起按钮保留，退格回到 idle 时的状态感知不变
+                    if (inlineSuggestions.isEmpty()) {
+                        ToolbarActionsRow(
+                            actions = toolbarActions,
+                            tint = iconButtonTint,
+                            modifier = Modifier
+                                .weight(1f, fill = true)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.End,
+                        )
+                    }
+
+                    if (callbacks.onHideKeyboard != null) {
+                        val hideKeyboardInteractionSource = remember { MutableInteractionSource() }
+                        val isHideKeyboardPressed by hideKeyboardInteractionSource.collectIsPressedAsState()
 
                         Spacer(modifier = Modifier.width(4.dp))
+
                         Box(
                             modifier = Modifier
-                                .width(30.dp)
-                                .height(24.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isMorePressed) (if (visuals.isDarkTheme) Color.White.copy(alpha = 0.15f) else Color.Black.copy(
-                                        alpha = 0.1f
-                                    ))
-                                    else Color.Transparent
-                                )
+                                .size(IconButtonSize)
                                 .clickable(
-                                    interactionSource = moreInteractionSource,
+                                    interactionSource = hideKeyboardInteractionSource,
                                     indication = null,
-                                    onClick = { callbacks.onShowMoreCandidates() }
+                                    onClick = { callbacks.onHideKeyboard() }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = tr(R.string.s_gengduohouxuan),
-                                tint = if (isMorePressed) visuals.textColor.copy(alpha = 0.6f) else visuals.textColor,
-                                modifier = Modifier.size(22.dp)
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = tr(R.string.s_shouqijianpan),
+                                tint = if (isHideKeyboardPressed) iconButtonTint.copy(alpha = 0.6f) else iconButtonTint,
+                                modifier = Modifier.size(IconButtonGlyphSize)
                             )
                         }
                     }
                 }
-            }
-        } else if (!isVoiceSticky) {
-            // 空闲：占位与内容行同高，工具栏贴底，总高恒为两行
-            Spacer(modifier = Modifier.height(IconButtonRowHeight))
-        }
-
-        // 工具栏行始终在底部（logo + 按钮 + 收起）
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IconButtonRowHeight),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (page is KeyboardPage.Overlay && page.route is OverlayRoute.SchemaList && callbacks.onBack != null) {
-                Box(
-                    modifier = Modifier
-                        .size(IconButtonSize)
-                        .clip(CircleShape)
-                        .background(iconButtonContainer)
-                        .clickable { callbacks.onBack() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = tr(R.string.s_fanhuicaidan),
-                        tint = visuals.accentColor,
-                        modifier = Modifier.size(IconButtonGlyphSize)
+                candidatePageExpanded -> {
+                    if (callbacks.onBack != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(IconButtonSize)
+                                .clip(CircleShape)
+                                .background(iconButtonContainer)
+                                .clickable { callbacks.onBack() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowUp,
+                                contentDescription = tr(R.string.s_fanhuijianpan),
+                                tint = visuals.accentColor,
+                                modifier = Modifier.size(IconButtonGlyphSize)
+                            )
+                        }
+                    }
+                }
+                // 剪贴板建议条与工具栏共存（上游 issue ximeiorg/Xime#1377 / fcitx5 行为）：
+                // 复制后建议条显示期间工具栏不再被隐藏。候选 LazyRow 仍占 weight(1f) 可滚动；
+                // 工具栏行内容自适应、上限屏宽 40%（[toolbarMaxWidth]），按钮多时自身内滚动。
+                state is CandidateBarState.ClipboardDisplay
+                    && toolbarActions.isNotEmpty()
+                    && inlineSuggestions.isEmpty() -> {
+                    ToolbarActionsRow(
+                        actions = toolbarActions,
+                        tint = iconButtonTint,
+                        modifier = Modifier
+                            .widthIn(max = toolbarMaxWidth)
+                            .horizontalScroll(rememberScrollState()),
                     )
                 }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(IconButtonSize)
-                        .clip(CircleShape)
-                        .background(iconButtonContainer)
-                        .clickable { callbacks.onLogoClick?.invoke() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = if (visuals.isDarkTheme) R.drawable.logo_dark else R.drawable.logo),
-                        contentDescription = tr(R.string.s_xima_logo),
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(IconButtonGlyphSize)
+                displayAssociation.isNotEmpty() && callbacks.onClearAssociation != null -> {
+                    val clearInteractionSource = remember { MutableInteractionSource() }
+                    val isClearPressed by clearInteractionSource.collectIsPressedAsState()
+
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(28.dp)
+                            .background(visuals.dividerColor).padding(end = 1.dp)
                     )
+                    Box(
+                        modifier = Modifier
+                            .width(30.dp)
+                            .height(24.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isClearPressed) (if (visuals.isDarkTheme) Color.White.copy(alpha = 0.15f) else Color.Black.copy(
+                                    alpha = 0.1f
+                                ))
+                                else Color.Transparent
+                            )
+                            .clickable(
+                                interactionSource = clearInteractionSource,
+                                indication = null,
+                                onClick = { callbacks.onClearAssociation() }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = tr(R.string.s_qingkong),
+                            color = if (isClearPressed) visuals.textColor.copy(alpha = 0.6f) else visuals.textColor,
+                            fontSize = 11.sp
+                        )
+                    }
                 }
-            }
-            Spacer(modifier = Modifier.width(4.dp))
+                hasAnyMore && callbacks.onShowMoreCandidates != null -> {
+                    val moreInteractionSource = remember { MutableInteractionSource() }
+                    val isMorePressed by moreInteractionSource.collectIsPressedAsState()
 
-            ToolbarActionsRow(
-                actions = toolbarActions,
-                tint = iconButtonTint,
-                modifier = Modifier
-                    .weight(1f, fill = true)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.End,
-            )
-
-            if (callbacks.onHideKeyboard != null) {
-                val hideKeyboardInteractionSource = remember { MutableInteractionSource() }
-                val isHideKeyboardPressed by hideKeyboardInteractionSource.collectIsPressedAsState()
-
-                Spacer(modifier = Modifier.width(4.dp))
-
-                Box(
-                    modifier = Modifier
-                        .size(IconButtonSize)
-                        .clickable(
-                            interactionSource = hideKeyboardInteractionSource,
-                            indication = null,
-                            onClick = { callbacks.onHideKeyboard() }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = tr(R.string.s_shouqijianpan),
-                        tint = if (isHideKeyboardPressed) iconButtonTint.copy(alpha = 0.6f) else iconButtonTint,
-                        modifier = Modifier.size(IconButtonGlyphSize)
-                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(30.dp)
+                            .height(24.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isMorePressed) (if (visuals.isDarkTheme) Color.White.copy(alpha = 0.15f) else Color.Black.copy(
+                                    alpha = 0.1f
+                                ))
+                                else Color.Transparent
+                            )
+                            .clickable(
+                                interactionSource = moreInteractionSource,
+                                indication = null,
+                                onClick = { callbacks.onShowMoreCandidates() }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = tr(R.string.s_gengduohouxuan),
+                            tint = if (isMorePressed) visuals.textColor.copy(alpha = 0.6f) else visuals.textColor,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
         }
@@ -668,10 +696,13 @@ fun CandidateBar(
 }
 
 /**
- * 工具栏按钮行（始终位于候选内容行下方）。
+ * 工具栏按钮行（idle 态与剪贴板建议条态共用）。
  *
- * 布局契约：调用方用 weight(1f, fill = true) 吃满剩余宽度并把按钮推到最右；
- * 按钮多时依赖本行自身的 horizontalScroll 滚动查看。
+ * 布局契约：宽度约束必须由调用方通过 [modifier] 给出——idle 态用
+ * weight(1f, fill = true) 吃满剩余宽度并把按钮推到最右；剪贴板建议条态用
+ * widthIn(max = 屏宽 40%) 封顶（本行是非 weighted 子项，会先于候选 LazyRow 的
+ * weight(1f) 参与测量，不封顶会在按钮多时把候选区挤到零宽），超出时依赖本行
+ * 自身的 horizontalScroll 滚动查看。
  */
 @Composable
 private fun ToolbarActionsRow(

@@ -106,11 +106,12 @@ fun candidateBarShowsContentRow(
 ): Boolean = state !is CandidateBarState.Idle || hasInlineSuggestions
 
 /**
- * 双行栏相对空闲单行多出的高度（dp）。
- * 加到 IME 窗口与 [keyboardHeightDp] 上，避免双行从固定预算里挤占按键区。
+ * 相对「仅一行工具栏」多出的高度（dp），**恒定预留**（不随内容行显隐变化），
+ * 避免英文联想/候选闪现时 IME 窗口 ±44dp 伸缩。
+ * [showContentRow] 保留以兼容调用方，高度不再依赖它。
  */
 fun candidateBarExtraHeightDp(
-    showContentRow: Boolean,
+    @Suppress("UNUSED_PARAMETER") showContentRow: Boolean,
     isVoiceSticky: Boolean,
     rowHeightDp: Int = 44,
-): Int = if (!isVoiceSticky && showContentRow) rowHeightDp else 0
+): Int = if (!isVoiceSticky) rowHeightDp else 0

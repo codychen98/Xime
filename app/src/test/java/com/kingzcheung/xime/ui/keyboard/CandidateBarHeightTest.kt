@@ -28,10 +28,10 @@ class CandidateBarHeightTest {
     }
 
     @Test
-    fun `内容行非语音常驻时额外 44dp`() {
-        assertEquals(0, candidateBarExtraHeightDp(showContentRow = false, isVoiceSticky = false))
-        assertEquals(0, candidateBarExtraHeightDp(showContentRow = true, isVoiceSticky = true))
+    fun `非语音常驻时无论有无内容行都预留 44dp`() {
+        assertEquals(44, candidateBarExtraHeightDp(showContentRow = false, isVoiceSticky = false))
         assertEquals(44, candidateBarExtraHeightDp(showContentRow = true, isVoiceSticky = false))
-        assertEquals(40, candidateBarExtraHeightDp(showContentRow = true, isVoiceSticky = false, rowHeightDp = 40))
+        assertEquals(0, candidateBarExtraHeightDp(showContentRow = true, isVoiceSticky = true))
+        assertEquals(40, candidateBarExtraHeightDp(showContentRow = false, isVoiceSticky = false, rowHeightDp = 40))
     }
 }

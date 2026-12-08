@@ -286,12 +286,11 @@ fun CandidateBar(
     val preeditBubbleCaret = chineseState?.preeditCaretPos ?: -1
     val showPreeditBubble = showInputTextRow && preeditBubbleText.isNotEmpty() && !showInputBoxStyle
 
-    // 空闲且无内联建议：仅工具栏一行；有候选/建议时：内容行在上、工具栏在下。
-    val showContentRow = state !is CandidateBarState.Idle || inlineSuggestions.isNotEmpty()
+    // 有候选/建议时画内容行；空闲也预留同等高度，避免 IME 窗口随内容显隐伸缩。
+    val showContentRow = candidateBarShowsContentRow(state, inlineSuggestions.isNotEmpty())
     val barHeight = when {
         isVoiceSticky -> IconButtonRowHeight
-        showContentRow -> IconButtonRowHeight * 2
-        else -> IconButtonRowHeight
+        else -> IconButtonRowHeight * 2
     }
 
     Column(
@@ -584,6 +583,9 @@ fun CandidateBar(
                     }
                 }
             }
+        } else if (!isVoiceSticky) {
+            // 空闲：占位与内容行同高，工具栏贴底，总高恒为两行
+            Spacer(modifier = Modifier.height(IconButtonRowHeight))
         }
 
         // 工具栏行始终在底部（logo + 按钮 + 收起）

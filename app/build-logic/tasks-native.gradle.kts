@@ -259,6 +259,9 @@ val downloadKnf by tasks.registering {
 // schema_list 仅 rime_ice，方案 yaml 默认英文（ascii_mode reset: 1）+ 半角标点（ascii_punct reset: 1）。
 // 升级版本：改 rimeIceVersion + rimeIceSha256（release 页附带的 .sha256 资产），
 // 或用 -PrimeIceVersion=… -PrimeIceSha256=… 临时覆盖。
+// 方案包 / 语法模型等构建资产统一挂在同一 fork release，避免额外 release 页。
+val forkAssetsTag = providers.gradleProperty("forkAssetsTag")
+    .getOrElse("fork-3.6.0-alpha.7-20261208")
 val rimeIceVersion = providers.gradleProperty("rimeIceVersion").getOrElse("2026.06.30")
 val rimeIceSha256 = providers.gradleProperty("rimeIceSha256")
     .getOrElse("75ed7d54b9c96e0b97153aad1081f05d9d9a2e8c1d3e6a495e3c491e5d9f4ec6")
@@ -318,7 +321,7 @@ val downloadRimeScheme by tasks.registering {
     val iceZipFile = layout.buildDirectory.file("rime-ice-xime-builtin-$iceVersion.zip").get().asFile
     val stampFile = layout.buildDirectory.file("rime-scheme/ice-builtin-$iceVersion.stamp").get().asFile
     val iceUrl = "https://github.com/codychen98/Xime/releases/download/" +
-        "scheme-rime-ice-builtin-$iceVersion/rime-ice-xime-builtin-$iceVersion.zip"
+        "$forkAssetsTag/rime-ice-xime-builtin-$iceVersion.zip"
 
     inputs.property("iceVersion", iceVersion)
     inputs.property("iceSha256", iceSha)
@@ -375,7 +378,7 @@ val downloadRimeScheme by tasks.registering {
 // ── 内置语法模型（librime-octagram 搭配模型 XimeGboard.gram，fork release）──
 // 来源 Murchey/Xime-Gboardlike a2e6421（GPL-3.0）；下载到 src/main/assets/gram（gitignore）。
 val grammarModelTag = providers.gradleProperty("grammarModelTag")
-    .getOrElse("grammar-xime-gboard-a2e6421")
+    .getOrElse(forkAssetsTag)
 val grammarModelSha256 = providers.gradleProperty("grammarModelSha256")
     .getOrElse("ac48187814282683b4883b9ba5c7a1851852b59b97e83c0c2b6698f847a4e7fb")
 

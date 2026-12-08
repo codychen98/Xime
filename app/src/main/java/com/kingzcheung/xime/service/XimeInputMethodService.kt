@@ -69,9 +69,6 @@ import com.kingzcheung.xime.ui.keyboard.KeyboardResizeOverlay
 import com.kingzcheung.xime.ui.keyboard.KeyboardResizeBounds
 import com.kingzcheung.xime.ui.keyboard.KeyboardHostFit
 import com.kingzcheung.xime.ui.keyboard.HardwareKeyboardCandidateBar
-import com.kingzcheung.xime.ui.keyboard.CandidateBarState
-import com.kingzcheung.xime.ui.keyboard.candidateBarExtraHeightDp
-import com.kingzcheung.xime.ui.keyboard.candidateBarShowsContentRow
 import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -1745,32 +1742,6 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 val isOverlayPage = page is com.kingzcheung.xime.keyboard.KeyboardPage.Overlay
                 // 键盘本体期望高度 / 底部固定占用（先算出来，撑高面板要按"剩下的空间"定高）
                 val requestedKeyboardHeight = (keyboardHeight * floatScale).toInt()
-                // 双行候选栏（内容行 + 工具栏）相对空闲单行多出的 44dp：计入期望高度，
-                // 避免从固定 321 预算里挤占按键区（与快捷发送/工具面板撑高同思路）。
-                val candidateBarExtraDp = if (state.showKeyboardResize) {
-                    0
-                } else {
-                    val barStateForHeight = CandidateBarState.from(
-                        candidates = cand.candidates,
-                        candidateComments = cand.candidateComments,
-                        inputText = cand.inputText,
-                        preeditText = cand.preeditText,
-                        isComposing = cand.isComposing,
-                        associationCandidates = cand.associationCandidates,
-                        isShowingRecentClipboard = cand.isShowingRecentClipboard,
-                        hasNextPage = cand.hasNextPage,
-                        isCalculatorActive = calculatorEngine.isActive(),
-                        preeditCaretPos = cand.preeditCaretPos,
-                    )
-                    candidateBarExtraHeightDp(
-                        showContentRow = candidateBarShowsContentRow(
-                            barStateForHeight,
-                            inlineSuggestionManager?.suggestions?.isNotEmpty() == true,
-                        ),
-                        isVoiceSticky = state.voiceSticky,
-                    )
-                }
-                val requestedKeyboardHeightWithBar = requestedKeyboardHeight + candidateBarExtraDp
                 val reservedContentDp = state.keyboardBottomPaddingDp + activeBottomDp + floatingDragBarHeight
                 // 宿主可用预算：自撑窗口（模糊态把窗口压到内容高度）时 inputArea 报的是我们
                 // 自己的高度，不能当预算，改用"屏高 - 状态栏"（旋转时 configuration 自动更新）；
@@ -1784,12 +1755,12 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 // 键盘永不被面板压缩：两个撑高面板共享「键盘装下之后的剩余空间」，没有下限，
                 // 极端情况下矮到不可用也不从键盘借高度（预算恒 ≥ 键盘期望 → 键盘不被夹取）。
                 val panelBudgetDp = if (hostAvailableDp <= 0) Int.MAX_VALUE
-                else (hostAvailableDp - reservedContentDp - requestedKeyboardHeightWithBar).coerceAtLeast(0)
+                else (hostAvailableDp - reservedContentDp - requestedKeyboardHeight).coerceAtLeast(0)
                 val quickSendFormHeightDp = if (state.showQuickSendForm) {
                     KeyboardHostFit.fitOverlayPanelHeightDp(
                         preferredDp = KeyboardHostFit.QUICK_SEND_FORM_HEIGHT_DP,
                         hostHeightDp = hostAvailableDp,
-                        requestedKeyboardDp = requestedKeyboardHeightWithBar,
+                        requestedKeyboardDp = requestedKeyboardHeight,
                         reservedDp = reservedContentDp,
                     )
                 } else {
@@ -1821,13 +1792,11 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 // 预算 → 结果与改动前完全一致。
                 // 浮动键盘有自己的卡片几何与拖动语义，调节预览由用户显式指定高度，两者不夹取。
                 val hostConstrained = isHostConstrained()
-                val effectiveKeyboardHeight = if (state.showKeyboardResize) {
+                val effectiveKeyboardHeight = if (state.isFloatingMode || state.showKeyboardResize) {
                     requestedKeyboardHeight
-                } else if (state.isFloatingMode) {
-                    requestedKeyboardHeightWithBar
                 } else {
                     KeyboardHostFit.fitContentHeightDp(
-                        requestedDp = requestedKeyboardHeightWithBar,
+                        requestedDp = requestedKeyboardHeight,
                         hostHeightDp = hostAvailableDp,
                         reservedDp = reservedContentDp,
                         extraPanelDp = overlayPanelExtra,
@@ -1835,11 +1804,11 @@ class XimeInputMethodService : InputMethodService(), LifecycleOwner, SavedStateR
                 }
                 val floatingCardContentHeight = effectiveKeyboardHeight + floatingDragBarHeight
                 // 仅夹取生效时打一行，便于无真机的验证（"是否真的被承载区收缩了"）
-                LaunchedEffect(hostAvailableDp, effectiveKeyboardHeight, requestedKeyboardHeightWithBar) {
-                    if (effectiveKeyboardHeight < requestedKeyboardHeightWithBar) {
+                LaunchedEffect(hostAvailableDp, effectiveKeyboardHeight) {
+                    if (effectiveKeyboardHeight < requestedKeyboardHeight) {
                         Log.i(
                             "XimeImeGeometry",
-                            "host=${hostAvailableDp}dp requested=${requestedKeyboardHeightWithBar}dp -> ${effectiveKeyboardHeight}dp"
+                            "host=${hostAvailableDp}dp requested=${requestedKeyboardHeight}dp -> ${effectiveKeyboardHeight}dp"
                         )
                     }
                 }

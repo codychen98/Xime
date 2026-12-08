@@ -60,6 +60,7 @@ sealed interface CandidateBarState {
             preeditCaretPos: Int = -1,
             /** 剪贴板展示态下与 [candidates] 等长的图片条目列表（非图片位为 null）。 */
             clipboardImages: List<ClipboardItem?> = emptyList(),
+            pendingEnglishText: String = "",
         ): CandidateBarState {
             val hasCandidates = candidates.isNotEmpty()
             val hasAssociations = associationCandidates.isNotEmpty()
@@ -93,25 +94,11 @@ sealed interface CandidateBarState {
                         hasMore = hasCandidates && hasNextPage,
                         preeditCaretPos = preeditCaretPos,
                     )
+                // 英文直接上屏无编码：单词未结束（无联想时）也视为输入中，避免工具栏露出
+                pendingEnglishText.isNotEmpty() ->
+                    EnglishCandidates(pendingText = pendingEnglishText)
                 else -> Idle
             }
         }
     }
 }
-
-/** 是否需要候选/建议内容行（工具栏之上）。与 [CandidateBar] 布局判定一致。 */
-fun candidateBarShowsContentRow(
-    state: CandidateBarState,
-    hasInlineSuggestions: Boolean,
-): Boolean = state !is CandidateBarState.Idle || hasInlineSuggestions
-
-/**
- * 相对「仅一行工具栏」多出的高度（dp），**恒定预留**（不随内容行显隐变化），
- * 避免英文联想/候选闪现时 IME 窗口 ±44dp 伸缩。
- * [showContentRow] 保留以兼容调用方，高度不再依赖它。
- */
-fun candidateBarExtraHeightDp(
-    @Suppress("UNUSED_PARAMETER") showContentRow: Boolean,
-    isVoiceSticky: Boolean,
-    rowHeightDp: Int = 44,
-): Int = if (!isVoiceSticky) rowHeightDp else 0
